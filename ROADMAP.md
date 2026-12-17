@@ -279,7 +279,7 @@ No measurable change. New work only runs when used: EDID and DDC/CI are read whe
 - Display-mode prompt didn't match the other Keep/Revert dialogs; all now share one dialog (separate window only when NOXEL's window is hidden).
 - History said "1440×1080 → 1440×1080" for scaling-only changes; it now names the scaling.
 
-**Known limitations:** custom resolutions are NVIDIA-only (AMD/Intel SDK licences, see SDK licences); DDC/CI needs the monitor device enabled and DDC/CI on in the monitor's menu; custom resolutions are refused on rotated displays; everything outside NVIDIA is untested.
+**Known limitations:** custom resolutions are NVIDIA-only (AMD/Intel SDK licences, see SDK licences); DDC/CI needs the monitor device enabled and DDC/CI on in the monitor's menu; custom resolutions are refused on rotated displays. AMD hardware has been tested by the owner, but the exact configuration and feature-by-feature results still need to be recorded; Intel remains untested.
 
 ## Phase 3: Display Diagnostics
 
