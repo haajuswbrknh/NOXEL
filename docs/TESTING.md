@@ -71,11 +71,19 @@ restored from a backup.
 hotkey parsing/validation, presets (protection, persistence, overrides, duplicate/delete), malformed/malicious/deep
 JSON import, export/import round-trip, settings recovery from a corrupt file, sanitization.
 
+## Additional AMD validation
+
+The owner reports that NOXEL's feature testing was also completed successfully on an AMD GPU. This is an owner-reported
+validation result. The exact AMD GPU model, driver version, Windows build, and feature-by-feature test results have not
+yet been recorded in this report, so this entry does not claim that every AMD GPU or configuration is supported.
+NVIDIA-specific digital vibrance remains unavailable on AMD; the Windows-based color controls are separate from that
+vendor-specific feature.
+
 ## Not tested
 
 * **Clean machine:** no VM available (Windows 11 Home: no Windows Sandbox or Hyper-V; no VirtualBox/VMware).
-* **Other GPUs:** AMD Radeon and Intel display outputs, NVIDIA on laptops/hybrid graphics. Only NVIDIA desktop
-  output was tested.
+* **Other configurations:** Intel display outputs, NVIDIA on laptops/hybrid graphics, AMD APU/iGPU display output
+  (the AMD validation above was on a separate AMD GPU; its exact configuration is not yet documented).
 * Windows 10, HDR enabled, Remote Desktop, DPI scaling other than this PC's, a real Windows sign-in with Start with
   Windows, GPU scaling request (`dmDisplayFixedOutput`), color re-apply after unlock/resume, import/export file
   pickers (logic is unit-tested).
