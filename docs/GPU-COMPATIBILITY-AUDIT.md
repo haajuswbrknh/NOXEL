@@ -33,9 +33,9 @@ for those monitors. Not tested.
 * **Intel — IGCL** (Intel Graphics Control Library, `ControlLib.dll` installed with Arc / Xe drivers). It exposes
   display pixel-transformation (LUT / matrix) controls that a saturation control could be built on.
 
-Neither is implemented. Both would slot in as new engines behind the existing `ColorCapabilities` model, which
-already shows per-engine availability, and both need real AMD / Intel hardware to develop and verify. Until then
-the Windows color matrix gives saturation on every vendor.
+Neither vendor-specific backend is implemented. The owner's AMD hardware testing validates NOXEL's existing AMD-tested
+path; it does not mean the separate AMD ADLX backend has been implemented or validated. Intel hardware validation
+remains outstanding. The Windows color matrix remains the cross-vendor saturation path.
 
 ## Test matrix
 
