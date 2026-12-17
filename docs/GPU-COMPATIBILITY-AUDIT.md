@@ -17,7 +17,7 @@ Windows asks the driver, which may refuse · **Unsupported** = not implemented; 
 | Mode list, resolution / refresh switching | `EnumDisplaySettingsEx`, `ChangeDisplaySettingsEx` (test, apply, Keep/Revert, persist) | Verified | Owner-tested (details pending); modes come from the driver | Implemented, untested; modes come from the driver |
 | Keep/Revert, crash rollback journal | NOXEL logic over the calls above | Verified | Owner-tested (details pending) | Implemented, untested |
 | GPU scaling request (stretched) | `DEVMODE.dmDisplayFixedOutput` | Driver-dependent; not verified | Driver-dependent | Driver-dependent |
-| Saturation, brightness, contrast, temperature | Windows full-screen color matrix (Magnification API) | Verified (SDR) | Implemented, untested (vendor-independent, DWM) | Implemented, untested (vendor-independent, DWM) |
+| Saturation, brightness, contrast, temperature | Windows full-screen color matrix (Magnification API) | Verified (SDR) | Owner-tested (details pending) | Implemented, untested (vendor-independent, DWM) |
 | Gamma | `SetDeviceGammaRamp` | Driver-dependent; refused on the test PC, so disabled there | Driver-dependent | Driver-dependent |
 | Digital vibrance | NVAPI `nvapi64.dll` (installed by the NVIDIA driver) | Verified | Unsupported (disabled with reason) | Unsupported (disabled with reason) |
 | Interface rendering | WinUI 3 / Direct3D 11 | Verified | Implemented, untested | Implemented, untested |
