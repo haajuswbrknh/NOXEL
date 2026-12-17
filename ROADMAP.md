@@ -415,7 +415,7 @@ just renamed (now marked, and retired by the next start); watchdog history claim
 restore.
 
 **Not verified (needs the owner):** watchdog during a real mode change (kill NOXEL during the countdown); the hotkey
-undoing a real unconfirmed change; the portable switch round trip (it writes the real profile folder); AMD/Intel GPUs.
+undoing a real unconfirmed change; the portable switch round trip (it writes the real profile folder); Intel GPUs. AMD hardware testing is owner-reported; its exact configuration still needs to be recorded.
 
 **Known limitations:** the watchdog covers changes made through NOXEL's Keep/Revert flow, not other apps' changes;
 safe mode counts unclean ends by session start time; `Ctrl+Alt+Shift+R` may already be used by another app (it can be
