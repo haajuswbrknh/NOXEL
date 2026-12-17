@@ -294,7 +294,7 @@ Master switch for all automation; rules engine with priorities; event-driven, no
 
 | # | Feature | Status | Approach / limits | Depends on | Testing |
 |---|---|---|---|---|---|
-| 23 | Game/app profiles | ❌ | Foreground-change hook (no admin, no polling). | Rules engine | Rule-resolution unit tests |
+| 23 | Game/app profiles | ✅ | Shipped in v1.2.0: automatic preset switching through the supported foreground-change approach. | Rules engine | Shipped and owner-tested |
 | 24 | Restore on close | ❌ | Snapshot before apply; restore on exit/focus loss. | 23, Phase 0 history | Restore tests |
 | 25 | Global shortcuts | ✅ | Exists; Phase 0 added emergency reset. Next/previous preset to add. | — | Hotkey tests |
 | 26 | Scheduled presets | ❌ | Timers that re-arm on resume and clock change. | Rules engine | Schedule tests |
