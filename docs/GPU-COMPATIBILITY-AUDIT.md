@@ -43,7 +43,7 @@ remains outstanding. The Windows color matrix remains the cross-vendor saturatio
 |---|---|---|
 | 1 | NVIDIA desktop GPU, Windows 11 | **Tested** (see TESTING.md) |
 | 2 | NVIDIA desktop GPU, Windows 10 22H2 | Not tested |
-| 3 | AMD Radeon desktop GPU, Windows 11 | Not tested |
+| 3 | AMD GPU (exact model, driver and Windows build not recorded) | **Owner-tested; details pending** |
 | 4 | AMD APU / Radeon iGPU driving a display | Not tested (present on the test PC, no monitor attached) |
 | 5 | Intel Arc desktop GPU | Not tested |
 | 6 | Intel UHD / Iris Xe laptop panel | Not tested |
