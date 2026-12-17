@@ -3,7 +3,7 @@
 The persistent plan for the 47-feature expansion. **Update this file whenever a feature changes status**, so progress
 survives between sessions (and between Claude and Codex; see `docs/CODEX-HANDOFF.md` and `docs/CLAUDE-HANDOFF.md`).
 
-Last updated: 2026-12-07 · **v1.1.0 release candidate** (Phases 0–2) on branch `release/v1.1.0`, waiting for the owner's approval to publish. Share Output, universal capture compatibility, virtual cameras and DWM experiments are **on hold** (owner, 2026-12-07); their research and code are kept on the local branch `experimental/share-output`, outside releases.
+Last updated: 2026-12-17 · **v1.2.0 published**. Game profiles and automatic preset switching shipped in v1.2.0. Share Output, universal capture compatibility, virtual cameras and DWM experiments remain **on hold**; their research and code are kept outside public releases.
 
 ## Ground rules (from the owner, in force for every phase)
 
