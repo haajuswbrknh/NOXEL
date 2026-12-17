@@ -1,7 +1,8 @@
-# GPU compatibility (NOXEL 1.0.0)
+# GPU compatibility (NOXEL)
 
-Only one configuration has been tested: **NVIDIA desktop GPU (RTX 4060 Ti, driver 32.0.16.1088), Windows 11 23H2,
-two monitors**. Nothing here claims compatibility with hardware that hasn't been tested.
+The owner reports successful feature testing on both NVIDIA and an AMD GPU. The AMD GPU model, driver version,
+Windows build, and feature-by-feature results have not yet been recorded here. This is not a claim of compatibility
+with every AMD GPU or configuration. The detailed NVIDIA test configuration is recorded in [TESTING.md](TESTING.md).
 
 ## Status per feature
 
