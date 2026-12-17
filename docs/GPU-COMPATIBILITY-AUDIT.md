@@ -20,7 +20,7 @@ Windows asks the driver, which may refuse · **Unsupported** = not implemented; 
 | Saturation, brightness, contrast, temperature | Windows full-screen color matrix (Magnification API) | Verified (SDR) | Owner-tested (details pending) | Implemented, untested (vendor-independent, DWM) |
 | Gamma | `SetDeviceGammaRamp` | Driver-dependent; refused on the test PC, so disabled there | Driver-dependent | Driver-dependent |
 | Digital vibrance | NVAPI `nvapi64.dll` (installed by the NVIDIA driver) | Verified | Unsupported (disabled with reason) | Unsupported (disabled with reason) |
-| Interface rendering | WinUI 3 / Direct3D 11 | Verified | Implemented, untested | Implemented, untested |
+| Interface rendering | WinUI 3 / Direct3D 11 | Verified | Owner-tested (details pending) | Implemented, untested |
 
 Hybrid laptops (iGPU + NVIDIA dGPU): NVAPI only sees outputs driven by the NVIDIA GPU, so vibrance is offered only
 for those monitors. Not tested.
