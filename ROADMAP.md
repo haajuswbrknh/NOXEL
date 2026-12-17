@@ -17,7 +17,7 @@ Last updated: 2026-12-17 · **v1.2.0 published**. Game profiles and automatic pr
 - Optional modules (gaming, community, remote, Discord, automation extras) are **off by default**.
 - **Safety and compatibility policy** (below) is permanent: zero injection, documented/official APIs first, Gaming Safety Mode on by default, warnings for sensitive features.
 - Idle resource use stays at the v1.0.3 baseline; measure before and after each phase.
-- NVIDIA first (the only GPU available for testing), with an architecture that scales to AMD and Intel.
+- NVIDIA and AMD hardware have both been tested by the owner. Intel hardware validation remains outstanding; keep vendor-specific capability claims tied to documented test results.
 - Per-monitor colour stays a priority. Recording/screen-share compatibility must be labelled honestly per control.
 - Every SDK's licence is checked individually before it is used (see [SDK licences](#sdk-licences)).
 - Backend, hosting and running costs are presented before any Phase 6 work.
