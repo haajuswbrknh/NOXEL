@@ -6,9 +6,10 @@ with every AMD GPU or configuration. The detailed NVIDIA test configuration is r
 
 ## Status per feature
 
-Legend: **Verified** = tested on the configuration above · **Implemented, untested** = vendor-independent Windows
-API, expected to work but never run on that vendor · **Driver-dependent** = Windows asks the driver, which may
-refuse · **Unsupported** = not implemented; the control is disabled with the reason (no fake slider).
+Legend: **Verified** = tested on a recorded configuration · **Owner-tested (details pending)** = the owner reports
+successful testing on an AMD GPU, but its exact configuration and per-feature results are not yet documented ·
+**Implemented, untested** = implemented but not yet validated on that vendor/configuration · **Driver-dependent** =
+Windows asks the driver, which may refuse · **Unsupported** = not implemented; the control is disabled with the reason.
 
 | Feature | Mechanism | NVIDIA | AMD | Intel |
 |---|---|---|---|---|
