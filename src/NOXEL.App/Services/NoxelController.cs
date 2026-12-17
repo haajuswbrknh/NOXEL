@@ -32,7 +32,7 @@ public enum WindowRequest { Main, Compact, Settings, Toggle }
 /// The application backend. Lives on the UI thread; owns every service and exposes the operations the
 /// views, tray and hotkeys share. All OS work is event-driven (no polling).
 /// </summary>
-public sealed class NoxelController
+public sealed partial class NoxelController
 {
     public static NoxelController? Current { get; private set; }
 
@@ -63,7 +63,7 @@ public sealed class NoxelController
     private Noxel.Core.Safety.SafetyGate? _safety;
 
     /// <summary>Why color effects can't be turned on right now (Gaming Safety Mode), or null.</summary>
-    public string? ColorBlockedReason => Safety.WhyBlocked(Noxel.Core.Safety.SafetyRegistry.ColorEffects);
+    public string? ColorBlockedReason => Safety.WhyBlocked(Noxel.Core.Safety.SafetyRegistry.ColorEffects, ForegroundProcess);
 
     /// <summary>Gaming Safety Mode: everything with a safety level above None goes off and stays off.</summary>
     public void SetGamingSafetyMode(bool on)
@@ -165,6 +165,8 @@ public sealed class NoxelController
         });
 
         Changes = new DisplayChangeManager(Display, SettingsStore, Ui);
+        Changes.PersistFailed += (p, why) => Ui.TryEnqueue(() => RaiseNotice(new Notice($"{p.Monitor.FriendlyName}: {p.NewMode} is on for now",
+            "Windows didn't save it, so it may go back after a restart or sign-out. " + why, NoticeKind.Warning) { Key = "persist-" + p.Monitor.StableId }));
         Hotkeys = new HotkeyService(Host, SettingsStore, Presets);
         Presets.Changed += (_, _) => { Hotkeys.RegisterAll(); UpdateTray(); PresetsChanged?.Invoke(); };
         // The emergency reset runs straight from the hotkey thread, so it still works when the UI is stuck.
@@ -179,6 +181,7 @@ public sealed class NoxelController
         Host.TrayActivated += () => Ui.TryEnqueue(() => WindowRequested?.Invoke(WindowRequest.Toggle));
         Host.TrayCommand += id => Ui.TryEnqueue(() => OnTrayCommand(id));
         Host.TrayMenuProvider = () => _traySnapshot;
+        Host.TrayMenuRequested += (x, y) => Ui.TryEnqueue(() => OnTrayMenuRequested(x, y));
 
         Hotkeys.RegisterAll();
         Updates = new UpdateService(this);
@@ -193,6 +196,7 @@ public sealed class NoxelController
         else Settings.ColorEnabled = false;
 
         ScheduleNightWarmth();
+        StartGameProfiles();
         IsReady = true;
         UpdateTray();
         Ready?.Invoke();
@@ -384,6 +388,8 @@ public sealed class NoxelController
     public LutState Lut { get; private set; } = new(null, null, false, null);
     public event Action? LutChanged;
     private string? _mhc2Key;
+    // Set when the last profile write for _mhc2Key left no profile in place, so slider moves don't retry it over and over.
+    private string? _mhc2FailedNote;
 
     /// <summary>Applies the look: the LUT (Windows profile or NOXEL's engines) is prepared first, then the color engines.</summary>
     private ColorApplyResult ApplyLook(Noxel.Core.Color.ColorSettings look)
@@ -595,12 +601,14 @@ public sealed class NoxelController
         {
             Color.EngineLut = null;
             var key = $"{sel!.Id}:{(int)Math.Round(sel.Intensity * 100)}";
-            if (key != _mhc2Key || !LutService.Mhc2Active)
+            if (key != _mhc2Key || (!LutService.Mhc2Active && _mhc2FailedNote is null))
             {
                 var problems = LutService.ApplyMhc2(fit!, sel.Name, Monitors);
                 _mhc2Key = key;
                 if (problems.Count > 0) note = string.Join(" ", problems);
+                _mhc2FailedNote = LutService.Mhc2Active ? null : (note ?? "Windows didn't take the LUT color profile. Change the LUT or its strength to try again.");
             }
+            else if (!LutService.Mhc2Active) note = _mhc2FailedNote;
         }
         else
         {
@@ -645,10 +653,15 @@ public sealed class NoxelController
 
     public string ActivePresetLabel => ActivePreset is { } p ? (ActivePresetModified ? p.Name + " (edited)" : p.Name) : "No preset";
 
+    private int _presetApplyGen;
+
     public async Task<bool> ApplyPresetAsync(Guid id, bool fromHotkey = false)
     {
         var p = Presets.Find(id);
         if (p is null) { Raise("Preset", "That preset no longer exists.", NoticeKind.Error); return false; }
+        // A newer preset apply (hotkey pressed again while a display change waits) owns the state from then on;
+        // this one must not roll its colors back over it.
+        int gen = ++_presetApplyGen;
 
         // 1) Validate the display part before touching anything.
         MonitorInfo? mon = null;
@@ -706,6 +719,7 @@ public sealed class NoxelController
             bool confirm = !Changes.IsKnownGood(mon, t);
             if (confirm && fromHotkey) WindowRequested?.Invoke(WindowRequest.Main);
             var outcome = await Changes.ApplyAsync(mon, t, GpuScaling.DontChange, confirm, note: $"Preset: {p.Name}");
+            if (!outcome.Kept && gen != _presetApplyGen) return false;   // superseded by a newer preset
             if (!outcome.Kept)
             {
                 Settings.WorkingColor = prevColor;
@@ -744,6 +758,7 @@ public sealed class NoxelController
             MonitorName = includeDisplay ? mon?.FriendlyName : null,
             Display = includeDisplay && mon is not null ? new PresetDisplay { Width = mon.Current.Width, Height = mon.Current.Height, RefreshHz = mon.Current.RefreshHz } : null,
             Color = includeColor ? Settings.WorkingColor : null,
+            Lut = includeColor ? Settings.WorkingLut : null,   // the LUT is part of the look
             ColorEnabled = Settings.ColorEnabled,
         };
         if (existing is { } id && Presets.Find(id) is { IsBuiltIn: false } old)
@@ -752,7 +767,7 @@ public sealed class NoxelController
             {
                 MonitorId = preset.MonitorId ?? old.MonitorId, MonitorName = preset.MonitorName ?? old.MonitorName,
                 Display = includeDisplay ? preset.Display : old.Display,
-                Color = includeColor ? preset.Color : old.Color, ColorEnabled = preset.ColorEnabled,
+                Color = includeColor ? preset.Color : old.Color, Lut = includeColor ? preset.Lut : old.Lut, ColorEnabled = preset.ColorEnabled,
             });
             Settings.ActivePresetId = updated.Id;
             ActivePresetModified = false;
@@ -851,6 +866,8 @@ public sealed class NoxelController
             case HotkeyAction.Favorite1: await ApplyFavoriteAsync(0); break;
             case HotkeyAction.Favorite2: await ApplyFavoriteAsync(1); break;
             case HotkeyAction.ShowWindow: WindowRequested?.Invoke(WindowRequest.Main); break;
+            case HotkeyAction.NextPreset: await StepPresetAsync(1, fromHotkey: true); break;
+            case HotkeyAction.PreviousPreset: await StepPresetAsync(-1, fromHotkey: true); break;
             case HotkeyAction.EmergencyReset: break;   // handled off the UI thread (see the ActionPressed hook)
         }
     }
@@ -891,6 +908,7 @@ public sealed class NoxelController
             TrayMenuItem.Separator,
             new(0, $"Preset: {ActivePresetLabel}", Enabled: false),
         };
+        if (ActiveGame is { } game) items.Add(new TrayMenuItem(0, $"{game.Name} is running", Enabled: false));
         _trayPresetIds.Clear();
         var favs = new List<TrayMenuItem>();
         int i = 0;
@@ -913,6 +931,7 @@ public sealed class NoxelController
         _traySnapshot = items;
 
         var tip = $"NOXEL · {ActivePresetLabel}";
+        if (ActiveGame is { } g) tip += $" · {g.Name}";
         if (m is not null) tip += $"\n{m.Current.Width}×{m.Current.Height} · {m.CurrentRefreshText}";
         tip += Settings.ColorEnabled ? " · Color on" : " · Color off";
         Host.SetTrayTooltip(tip);
@@ -987,6 +1006,7 @@ public sealed class NoxelController
         try { Updates?.Stop(); } catch { }
         if (_shutDown) return;
         _shutDown = true;
+        try { _foreground?.Dispose(); } catch (Exception ex) { Log.Error("Game profiles on exit", ex); }
         try { Changes?.RevertPendingOnExit(); } catch (Exception ex) { Log.Error("Revert on exit", ex); }
         try { LutService.RemoveMhc2(); } catch (Exception ex) { Log.Error("LUT profile restore on exit", ex); }
         try { HdrColorService.RemoveAll(); } catch (Exception ex) { Log.Error("HDR profile restore on exit", ex); }
@@ -1034,6 +1054,13 @@ public sealed class NoxelController
             Ui.TryEnqueue(() =>
             {
                 Settings.ColorEnabled = false;
+                // Forget what was installed, so turning effects back on reinstalls the LUT/HDR profiles.
+                _mhc2Key = null;
+                _hdrKey = null;
+                _hdrTimer?.Stop();
+                ++_hdrSeq;
+                if (HdrResults.Count > 0) { HdrResults = Array.Empty<HdrColorService.DisplayResult>(); HdrColorChanged?.Invoke(); }
+                SetLutState(Settings.WorkingLut, null, false, null);
                 SaveSoon();
                 RefreshMonitors();
                 UpdateTray();

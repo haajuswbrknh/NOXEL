@@ -154,7 +154,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition /><RowDefinition />
+                                    <RowDefinition /><RowDefinition /><RowDefinition />
                                 </Grid.RowDefinitions>
                                 <Button x:Name="SaveButton" Content="Save" Style="{StaticResource NoxelPrimaryButton}" HorizontalAlignment="Stretch" Click="OnSave" />
                                 <Button x:Name="ApplyButton" Grid.Column="1" Content="Apply" HorizontalAlignment="Stretch" Click="OnApply" />
@@ -163,10 +163,49 @@
                                 <Button x:Name="UpdateButton" Grid.Row="1" Grid.Column="1" Content="From current" HorizontalAlignment="Stretch" Click="OnFromCurrent"
                                         ToolTipService.ToolTip="Replace this preset's display mode and colors with what is active right now" />
                                 <Button x:Name="DeleteButton" Grid.Row="1" Grid.Column="2" Content="Delete" HorizontalAlignment="Stretch" Click="OnDelete" />
+                                <Button Grid.Row="2" Grid.ColumnSpan="3" HorizontalAlignment="Stretch" Click="OnDesktopShortcut"
+                                        ToolTipService.ToolTip="Put a shortcut on the desktop that applies this preset (NOXEL starts in the tray if it isn't running)">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE71B;" FontSize="13" /><TextBlock Text="Add shortcut to desktop" /></StackPanel>
+                                </Button>
                             </Grid>
                         </StackPanel>
                     </Border>
                 </Grid>
+
+                <!-- Game profiles -->
+                <Border x:Name="GamesCard" Style="{StaticResource GlassCard}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Game profiles" Style="{StaticResource CardTitle}" />
+                                <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap"
+                                           Text="When a game comes to the front, NOXEL turns on the preset you picked for it, and puts your previous look back when the game closes. NOXEL only checks which program is in front. It never touches the game itself." />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="GamesSwitch" Grid.Column="1" OnContent="On" OffContent="Off" MinWidth="0" VerticalAlignment="Top"
+                                          Toggled="OnGamesToggled" AutomationProperties.Name="Game profiles" />
+                        </Grid>
+                        <CheckBox x:Name="GamesRestore" Content="Put my previous look back when the game closes" Checked="OnGamesRestoreChanged" Unchecked="OnGamesRestoreChanged" />
+                        <TextBlock x:Name="GamesStatus" Style="{StaticResource MutedText}" TextWrapping="Wrap" Visibility="Collapsed" />
+                        <StackPanel x:Name="GamesList" Spacing="8" />
+                        <TextBlock x:Name="GamesEmpty" Style="{StaticResource FaintText}" TextWrapping="Wrap"
+                                   Text="No games yet. Start your game, then add it from the list of open programs, or browse to its .exe file." />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Style="{StaticResource NoxelPrimaryButton}" AutomationProperties.Name="Add a game from the open programs">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7FC;" FontSize="13" /><TextBlock Text="Add an open game" /></StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout x:Name="AddGameMenu" Placement="BottomEdgeAlignedLeft" Opening="OnAddGameMenuOpening" />
+                                </Button.Flyout>
+                            </Button>
+                            <Button Click="OnBrowseGame" AutomationProperties.Name="Browse for a game's program file">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8E5;" FontSize="13" /><TextBlock Text="Browse for .exe" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollView>
     </Grid>

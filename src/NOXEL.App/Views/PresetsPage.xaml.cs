@@ -22,7 +22,13 @@ public sealed partial class PresetsPage : Page
 {
     private readonly NoxelController _c = App.Controller!;
     private Preset? _sel;
+    // What the editor was last loaded from, so a background change (Color Studio, a hotkey, the game watcher) doesn't
+    // throw away typing that hasn't been saved yet.
+    private Preset? _loaded;
+    private (int Mon, int Res, int Hz) _loadedIdx;
+    private bool _colorTouched;
     private ColorSettings _editColor = ColorSettings.Default;
+    private Noxel.Core.Color.Lut.LutSelection? _editLut;
     private List<MonitorInfo> _mons = new();
     private bool _updating;
 
@@ -38,13 +44,16 @@ public sealed partial class PresetsPage : Page
         {
             _c.PresetsChanged += OnExternalChange;
             _c.ColorChanged += OnExternalChange;
-            _sel = _c.ActivePreset ?? _c.Presets.All.FirstOrDefault();
+            _c.GameChanged += OnGameChanged;
+            // Coming back to the page with unsaved edits keeps them; otherwise show the active preset.
+            if (!EditorDirty) _sel = _c.ActivePreset ?? _c.Presets.All.FirstOrDefault();
             Refresh();
         };
         Unloaded += (_, _) =>
         {
             _c.PresetsChanged -= OnExternalChange;
             _c.ColorChanged -= OnExternalChange;
+            _c.GameChanged -= OnGameChanged;
         };
     }
 
@@ -52,6 +61,7 @@ public sealed partial class PresetsPage : Page
 
     private void Refresh()
     {
+        bool keepEdits = EditorDirty;
         _updating = true;
         try
         {
@@ -63,19 +73,97 @@ public sealed partial class PresetsPage : Page
             }).ToList();
             List.ItemsSource = items;
             if (_sel is not null) _sel = _c.Presets.Find(_sel.Id);
+            keepEdits &= _sel is not null;
             var match = items.FirstOrDefault(i => i.Preset.Id == _sel?.Id);
             List.SelectedItem = match;
         }
         finally { _updating = false; }
-        LoadEditor(_sel);
+        if (keepEdits) ReloadKeepingEdits(_sel!);
+        else LoadEditor(_sel);
+        RefreshGames();
     }
+
+    /// <summary>
+    /// Reloads the editor from the stored preset (hotkey, title, colors changed elsewhere…) but puts back every field
+    /// the user has changed and not saved yet.
+    /// </summary>
+    private void ReloadKeepingEdits(Preset fresh)
+    {
+        var l = _loaded!;
+        string? name = NameBox.Text != l.Name ? NameBox.Text : null;
+        string? desc = DescBox.Text != l.Description ? DescBox.Text : null;
+        bool? incDisplay = (IncludeDisplay.IsChecked == true) != (l.Display is not null) ? IncludeDisplay.IsChecked == true : null;
+        bool? incColor = (IncludeColor.IsChecked == true) != (l.Color is not null) ? IncludeColor.IsChecked == true : null;
+        bool? colorOn = ColorOnSwitch.IsOn != l.ColorEnabled ? ColorOnSwitch.IsOn : null;
+        var idx = (PMonitorBox.SelectedIndex, PResBox.SelectedIndex, PHzBox.SelectedIndex);
+        bool displayEdited = idx != _loadedIdx;
+        bool colorTouched = _colorTouched;
+        var (color, lut, summary) = (_editColor, _editLut, ColorSummary.Text);
+
+        LoadEditor(fresh);
+        _updating = true;
+        try
+        {
+            if (name is not null) NameBox.Text = name;
+            if (desc is not null) DescBox.Text = desc;
+            if (incDisplay is { } d) IncludeDisplay.IsChecked = d;
+            if (incColor is { } c) IncludeColor.IsChecked = c;
+            if (colorOn is { } on) ColorOnSwitch.IsOn = on;
+            if (displayEdited && idx.Item1 >= 0 && idx.Item1 < PMonitorBox.Items.Count)
+            {
+                PMonitorBox.SelectedIndex = idx.Item1;
+                FillResolutions(null);
+                if (idx.Item2 >= 0 && idx.Item2 < PResBox.Items.Count) { PResBox.SelectedIndex = idx.Item2; FillRates(0); }
+                if (idx.Item3 >= 0 && idx.Item3 < PHzBox.Items.Count) PHzBox.SelectedIndex = idx.Item3;
+            }
+            if (colorTouched) { _editColor = color; _editLut = lut; ColorSummary.Text = summary; _colorTouched = true; }
+            DisplayFields.Visibility = IncludeDisplay.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            ColorFields.Visibility = IncludeColor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally { _updating = false; }
+    }
+
+    /// <summary>True when the editor holds changes to a custom preset that haven't been saved.</summary>
+    private bool EditorDirty => _loaded is { IsBuiltIn: false } l && _sel?.Id == l.Id && Editor.Visibility == Visibility.Visible
+        && (NameBox.Text != l.Name || DescBox.Text != l.Description
+            || (IncludeDisplay.IsChecked == true) != (l.Display is not null) || (IncludeColor.IsChecked == true) != (l.Color is not null)
+            || ColorOnSwitch.IsOn != l.ColorEnabled || _colorTouched
+            || (PMonitorBox.SelectedIndex, PResBox.SelectedIndex, PHzBox.SelectedIndex) != _loadedIdx);
+
+    /// <summary>Lets the next refresh reload the editor even if it holds unsaved changes (an explicit action replaced them).</summary>
+    private void ForgetEdits() => _loaded = null;
 
     private void OnSearch(object sender, TextChangedEventArgs e) => Refresh();
 
-    private void OnSelected(object sender, SelectionChangedEventArgs e)
+    private async void OnSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (_updating) return;
-        if (List.SelectedItem is PresetItem i) { _sel = i.Preset; LoadEditor(_sel); }
+        if (_updating || List.SelectedItem is not PresetItem i) return;
+        if (_sel is { } current && current.Id != i.Preset.Id && EditorDirty)
+        {
+            // Switching presets used to drop unsaved typing without a word.
+            var dlg = Dialogs.Create(XamlRoot, ActualTheme, $"Save changes to \"{current.Name}\"?",
+                "You changed this preset and haven't saved it yet.", "Save", primaryIsDefault: true);
+            dlg.SecondaryButtonText = "Don't save";
+            var answer = await dlg.ShowSafeAsync();
+            if (answer == ContentDialogResult.None || (answer == ContentDialogResult.Primary && !SaveEditor(quiet: true)))
+            {
+                SelectInList(current.Id);   // stay on the preset being edited
+                return;
+            }
+            ForgetEdits();
+            _sel = _c.Presets.Find(i.Preset.Id) ?? i.Preset;
+            Refresh();
+            return;
+        }
+        _sel = i.Preset;
+        LoadEditor(_sel);
+    }
+
+    private void SelectInList(Guid id)
+    {
+        _updating = true;
+        try { List.SelectedItem = (List.ItemsSource as IEnumerable<PresetItem>)?.FirstOrDefault(x => x.Preset.Id == id); }
+        finally { _updating = false; }
     }
 
     // ------------------------------------------------------------ editor
@@ -114,6 +202,7 @@ public sealed partial class PresetsPage : Page
             PMonitorBox.IsEnabled = PResBox.IsEnabled = PHzBox.IsEnabled = !locked;
 
             _editColor = p.Color ?? _c.WorkingColor;
+            _editLut = p.Color is not null ? p.Lut : _c.Settings.WorkingLut;
             ColorOnSwitch.IsOn = p.ColorEnabled;
             ColorOnSwitch.IsEnabled = UseCurrentColors.IsEnabled = !locked;
             ColorSummary.Text = _editColor.Summary();
@@ -130,6 +219,9 @@ public sealed partial class PresetsPage : Page
             UpdateButton.IsEnabled = !locked;
             DeleteButton.IsEnabled = _c.Presets.CanDelete(p.Id);
             ToolTipService.SetToolTip(DeleteButton, DeleteButton.IsEnabled ? null : "Built-in presets and the Custom slot can't be deleted.");
+            _loaded = p;
+            _loadedIdx = (PMonitorBox.SelectedIndex, PResBox.SelectedIndex, PHzBox.SelectedIndex);
+            _colorTouched = false;
         }
         finally { _updating = false; }
     }
@@ -195,6 +287,8 @@ public sealed partial class PresetsPage : Page
             var g = PResBox.SelectedIndex > 0 ? groups[PResBox.SelectedIndex - 1] : null;
             int hz = PHzBox.SelectedIndex > 0 ? rates[PHzBox.SelectedIndex - 1] : 0;
             display = new PresetDisplay { Width = g?.Width ?? 0, Height = g?.Height ?? 0, RefreshHz = hz };
+            // Saved monitor not connected: its modes can't be listed, so keep the saved mode instead of wiping it.
+            if (EditorMonitor is null && _sel.Display is not null) display = _sel.Display;
         }
         string? monitorId = _sel.MonitorId, monitorName = _sel.MonitorName;
         if (PMonitorBox.SelectedIndex == 0) { monitorId = null; monitorName = null; }
@@ -216,6 +310,7 @@ public sealed partial class PresetsPage : Page
             MonitorId = display is null ? null : monitorId,
             MonitorName = display is null ? null : monitorName,
             Color = IncludeColor.IsChecked == true ? _editColor : null,
+            Lut = IncludeColor.IsChecked == true ? _editLut : null,   // the LUT is part of the look, as in CaptureCurrent
             ColorEnabled = ColorOnSwitch.IsOn,
         };
     }
@@ -228,6 +323,7 @@ public sealed partial class PresetsPage : Page
         try
         {
             _sel = _c.Presets.Update(p);
+            LoadEditor(_sel);   // the saved preset is the new starting point for "unsaved changes"
             if (!quiet) _c.Raise("Preset saved", $"\"{_sel.Name}\" was saved.", NoticeKind.Success);
             return true;
         }
@@ -270,6 +366,8 @@ public sealed partial class PresetsPage : Page
     private void OnUseCurrentColors(object sender, RoutedEventArgs e)
     {
         _editColor = _c.WorkingColor;
+        _editLut = _c.Settings.WorkingLut;
+        _colorTouched = true;
         ColorOnSwitch.IsOn = _c.ColorEnabled || ColorOnSwitch.IsOn;
         ColorSummary.Text = _editColor.Summary() + "  (unsaved)";
     }
@@ -285,6 +383,8 @@ public sealed partial class PresetsPage : Page
     private void OnDuplicate(object sender, RoutedEventArgs e)
     {
         if (_sel is null) return;
+        if (EditorDirty && !SaveEditor(quiet: true)) return;   // duplicate what's on screen, not the last saved copy
+        ForgetEdits();
         _sel = _c.Presets.Duplicate(_sel.Id);
         Refresh();
     }
@@ -292,6 +392,8 @@ public sealed partial class PresetsPage : Page
     private void OnFromCurrent(object sender, RoutedEventArgs e)
     {
         if (_sel is null || _sel.IsBuiltIn) return;
+        if (EditorDirty && !SaveEditor(quiet: true)) return;   // keep a new name or description typed before this
+        ForgetEdits();
         _sel = _c.CaptureCurrent(_sel.Name, includeDisplay: _sel.Display is not null || IncludeDisplay.IsChecked == true, includeColor: true, existing: _sel.Id);
         _c.Raise("Preset updated", $"\"{_sel.Name}\" now matches what's active.", NoticeKind.Success);
         Refresh();
@@ -305,6 +407,7 @@ public sealed partial class PresetsPage : Page
         if (!confirmed) return;
         var id = _sel.Id;
         var deletedName = _sel.Name;
+        ForgetEdits();
         _sel = null;
         _c.Presets.Delete(id);
         if (App.Settings.ActivePresetId == id) { App.Settings.ActivePresetId = null; _c.SaveSoon(); }
@@ -325,6 +428,7 @@ public sealed partial class PresetsPage : Page
         display.Checked += Sync; display.Unchecked += Sync; color.Checked += Sync; color.Unchecked += Sync;
         if (await dlg.ShowSafeAsync() != ContentDialogResult.Primary) return;
         if (display.IsChecked != true && color.IsChecked != true) { _c.Raise("Preset", "Include a display mode, colors, or both.", NoticeKind.Warning); return; }
+        ForgetEdits();
         _sel = _c.CaptureCurrent(string.IsNullOrWhiteSpace(name.Text) ? "My preset" : name.Text.Trim(), display.IsChecked == true, color.IsChecked == true);
         Refresh();
         _c.Raise("Preset created", $"\"{_sel.Name}\" is in your presets.", NoticeKind.Success);
@@ -332,6 +436,8 @@ public sealed partial class PresetsPage : Page
 
     private void OnRestoreBuiltIns(object sender, RoutedEventArgs e)
     {
+        // Only the Custom slot's own edits are replaced; edits to other custom presets stay.
+        if (_sel?.Id == BuiltInPresets.CustomId) ForgetEdits();
         _c.Presets.RestoreBuiltIns();
         _c.Raise("Built-in presets restored", "Favorites and shortcuts of built-in presets were reset and the Custom slot was cleared.", NoticeKind.Success);
     }
@@ -362,7 +468,7 @@ public sealed partial class PresetsPage : Page
                 var (imported, skipped) = _c.Presets.Import(text);
                 count += imported.Count;
                 problems.AddRange(skipped.Select(s => $"{f.Name}: {s}"));
-                if (imported.Count > 0) _sel = imported[0];
+                if (imported.Count > 0) { ForgetEdits(); _sel = imported[0]; }
             }
             catch (Exception ex) { problems.Add($"{f.Name}: {ex.Message}"); }
         }

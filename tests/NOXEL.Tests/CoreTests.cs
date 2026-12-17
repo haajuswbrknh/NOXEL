@@ -201,6 +201,20 @@ public class PresetTests : IDisposable
     }
 
     [Fact]
+    public void UniqueNames_StayWithinTheNameLimit()
+    {
+        var s = NewStore();
+        var name = new string('x', PresetValidator.MaxName);
+        var a = s.Add(new Preset { Name = name, Color = new ColorSettings() });
+        var b = s.Add(new Preset { Name = name, Color = new ColorSettings() });
+        var c = s.Add(new Preset { Name = name, Color = new ColorSettings() });
+        Assert.Equal(name, a.Name);
+        Assert.All(new[] { b.Name, c.Name }, n => Assert.True(n.Length <= PresetValidator.MaxName, n));
+        Assert.Equal(3, new[] { a.Name, b.Name, c.Name }.Distinct().Count());
+        Assert.Equal(3, NewStore().All.Count(x => x.Name.StartsWith("xxxx")));
+    }
+
+    [Fact]
     public void AddDuplicateDelete_PersistAcrossReload()
     {
         var s = NewStore();
@@ -370,6 +384,27 @@ public class LookCodeTests
     public void Parse_RejectsBadInput(string input) => Assert.False(LookCode.Parse(input).Success);
 
     [Fact]
+    public void Parse_AcceptsJsonWithOnlyToneValues()
+    {
+        var r = LookCode.Parse("{ \"darkBoost\": 20 }");
+        Assert.True(r.Success, r.Error);
+        Assert.Equal(20, r.Settings!.DarkBoost);
+    }
+
+    [Fact]
+    public void Parse_LeavesOtherLookTempFilesAlone()
+    {
+        var other = Path.Combine(Path.GetTempPath(), $"noxel-look-{Guid.NewGuid():N}.json");
+        File.WriteAllText(other, "{}");
+        try
+        {
+            LookCode.Parse("{ \"name\": \"P\", \"color\": { \"saturation\": 120 } }");
+            Assert.True(File.Exists(other));
+        }
+        finally { File.Delete(other); }
+    }
+
+    [Fact]
     public void Parse_AcceptsColorJson_AndPresetFiles()
     {
         Assert.Equal(140, LookCode.Parse("{ \"saturation\": 140 }").Settings!.Saturation);
@@ -401,6 +436,11 @@ public class UpdateTests
     [InlineData("1.0.0", "1.0.0", false)]
     [InlineData("1.9.0", "1.10.0", true)]
     [InlineData("1.0.0", "v2.0.0", true)]
+    [InlineData("1.2.0-rc.2", "1.2.0-rc.10", true)]
+    [InlineData("1.2.0-rc.10", "1.2.0-rc.9", false)]
+    [InlineData("1.2.0-beta", "1.2.0-beta.1", true)]
+    [InlineData("1.2.0-1", "1.2.0-alpha", true)]
+    [InlineData("1.2.0-rc.1", "1.2.0", true)]
     public void SemVerComparison(string installed, string available, bool newer)
     {
         Assert.True(Noxel.Core.Updates.SemVer.TryParse(installed, out var a));

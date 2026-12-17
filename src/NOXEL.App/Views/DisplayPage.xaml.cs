@@ -86,6 +86,8 @@ public sealed partial class DisplayPage : Page
             RefreshNativeStretched();
         }
         finally { _updating = false; }
+        // A pick made for another monitor (changed from the Dashboard or tray) that this one doesn't have: start over.
+        if (_selected is not null && !_all.Any(i => i.Width == _selected.Width && i.Height == _selected.Height)) { _selected = null; _wantedHz = 0; }
         if (_selected is null && _m is not null) SelectResolution(_m.Current.Width, _m.Current.Height);
         else if (_selected is not null) SelectResolution(_selected.Width, _selected.Height);
     }
@@ -213,6 +215,13 @@ public sealed partial class DisplayPage : Page
     }
 
     private void OnRefresh(object sender, RoutedEventArgs e) => _c.RefreshMonitors();
+
+    private void OnPixelTest(object sender, RoutedEventArgs e)
+    {
+        var m = _m ?? _c.SelectedMonitor;
+        if (m is null || !m.IsActive) { _c.Raise("Dead pixel test", "Pick a monitor that is turned on first.", NoticeKind.Warning); return; }
+        new PixelTestWindow(m).Activate();
+    }
 
     private void OnFavoriteClick(object sender, RoutedEventArgs e)
     {

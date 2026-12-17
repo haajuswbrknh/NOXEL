@@ -51,6 +51,11 @@ public sealed unsafe class NativeHost : IDisposable
     public event Action<int>? TrayCommand;
     /// <summary>Builds the tray menu when it opens. Called on the host thread; must be thread-safe.</summary>
     public Func<IReadOnlyList<TrayMenuItem>>? TrayMenuProvider { get; set; }
+    /// <summary>
+    /// Right-click on the tray icon, with the pointer position in physical pixels. When something handles it, the app
+    /// shows its own themed panel; otherwise the plain Windows menu opens. Raised on the host thread.
+    /// </summary>
+    public event Action<int, int>? TrayMenuRequested;
 
     public IntPtr Hwnd => _hwnd;
 
@@ -268,10 +273,20 @@ public sealed unsafe class NativeHost : IDisposable
                 break;
             case WM_RBUTTONUP:
             case WM_CONTEXTMENU:
-                ShowTrayMenu();
+                if (TrayMenuRequested is { } handler)
+                {
+                    GetCursorPos(out var pt);
+                    // The click on our icon lets NOXEL take the foreground: hand that on to the panel's window.
+                    SetForegroundWindow(_hwnd);
+                    handler(pt.X, pt.Y);
+                }
+                else ShowTrayMenu();
                 break;
         }
     }
+
+    /// <summary>Opens the plain Windows tray menu (fallback when the app's own panel can't be shown).</summary>
+    public void ShowClassicTrayMenu() => Post(ShowTrayMenu);
 
     private void ShowTrayMenu()
     {

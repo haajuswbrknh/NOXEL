@@ -109,6 +109,20 @@ public sealed class AppSettings
         set { if (value is null) return; Hotkeys ??= HotkeyDefaults.Create(); Hotkeys[HotkeyAction.EmergencyReset] = value; }
     }
 
+    /// <summary>Next preset shortcut (added in 1.2), stored outside the "hotkeys" map like the emergency reset.</summary>
+    public HotkeyBinding? NextPresetHotkey
+    {
+        get => Hotkeys is not null && Hotkeys.TryGetValue(HotkeyAction.NextPreset, out var b) ? b : null;
+        set { if (value is null) return; Hotkeys ??= HotkeyDefaults.Create(); Hotkeys[HotkeyAction.NextPreset] = value; }
+    }
+
+    /// <summary>Previous preset shortcut (added in 1.2), stored outside the "hotkeys" map.</summary>
+    public HotkeyBinding? PreviousPresetHotkey
+    {
+        get => Hotkeys is not null && Hotkeys.TryGetValue(HotkeyAction.PreviousPreset, out var b) ? b : null;
+        set { if (value is null) return; Hotkeys ??= HotkeyDefaults.Create(); Hotkeys[HotkeyAction.PreviousPreset] = value; }
+    }
+
     // Display
     public string? PreferredMonitorId { get; set; }
     public StoredMode? NativeMode { get; set; }
@@ -153,6 +167,8 @@ public sealed class AppSettings
     public Dictionary<string, int> SafetyAcks { get; set; } = new();
     /// <summary>Gaming Safety Mode (on by default): every feature with a safety level above None stays off.</summary>
     public bool GamingSafetyMode { get; set; } = true;
+    /// <summary>Game profiles: a preset that turns on when a game comes to the front, and the old look back when it closes.</summary>
+    public Noxel.Core.Games.GameProfileSettings GameProfiles { get; set; } = new();
 
     public static string ModeKey(string monitorId, DisplayMode m) => $"{monitorId}|{m.Width}|{m.Height}|{m.RefreshHz}";
     public static string ResolutionKey(string monitorId, int w, int h) => $"{monitorId}|{w}|{h}";
@@ -186,6 +202,7 @@ public sealed class AppSettings
         CompactPlacement ??= new();
         MainPlacement ??= new();
         SafetyAcks ??= new();
+        GameProfiles = (GameProfiles ?? new()).Sanitized();
         NightWarmth = (NightWarmth ?? new()).Sanitized();
         foreach (var k in SafetyAcks.Where(kv => kv.Value < 1 || kv.Key.Length > 64).Select(kv => kv.Key).ToList()) SafetyAcks.Remove(k);
         if (NativeMode is { Width: <= 0 } || NativeMode is { Height: <= 0 }) NativeMode = null;

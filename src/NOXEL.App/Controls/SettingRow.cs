@@ -50,6 +50,11 @@ public sealed class SettingRow : ContentControl
     public object? Below { get => GetValue(BelowProperty); set => SetValue(BelowProperty, value); }
     /// <summary>Extra words the settings search matches (not shown).</summary>
     public string Keywords { get; set; } = "";
+    /// <summary>
+    /// False when the text inside the row (its controls and <see cref="Below"/>) shouldn't count for the search, e.g. a
+    /// list of shortcuts whose labels name other settings. Title, description and keywords still match.
+    /// </summary>
+    public bool SearchContent { get; set; } = true;
 
     private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((SettingRow)d).UpdateParts();
 
@@ -104,13 +109,13 @@ public sealed class SettingRow : ContentControl
     public string SearchText()
     {
         var sb = new System.Text.StringBuilder().Append(Title).Append(' ').Append(Description).Append(' ').Append(Keywords);
-        Collect(this, sb, 0);
+        if (SearchContent) Collect(this, sb, 0);
         return sb.ToString();
     }
 
     private static void Collect(DependencyObject o, System.Text.StringBuilder sb, int depth)
     {
-        if (depth > 40) return;
+        if (depth > 40 || o is HotkeyRecorder) return;   // a recorder shows key names ("Ctrl+Alt+N", "Not set"), not setting words
         if (o is TextBlock t) sb.Append(' ').Append(t.Text);
         else if (o is ContentControl { Content: string s }) sb.Append(' ').Append(s);
         else if (o is ToggleSwitch { Header: string h }) sb.Append(' ').Append(h);

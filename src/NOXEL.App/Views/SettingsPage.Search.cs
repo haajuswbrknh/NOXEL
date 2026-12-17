@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Noxel.App.Controls;
+using Noxel.Core.Infrastructure;
 
 namespace Noxel.App.Views;
 
@@ -48,7 +49,7 @@ public sealed partial class SettingsPage
 
     private void ApplySearch(string query)
     {
-        var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var words = SettingsSearch.Words(query);
         bool filtering = words.Length > 0;
         int shown = 0;
         foreach (var (group, rows) in Groups())
@@ -59,8 +60,7 @@ public sealed partial class SettingsPage
                 bool visible;
                 if (child is SettingRow row)
                 {
-                    var text = row.SearchText();
-                    visible = !filtering || words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
+                    visible = !filtering || SettingsSearch.Matches(row.SearchText(), words);
                 }
                 else visible = !filtering;   // headers such as the About logo block show only without a search
                 child.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;

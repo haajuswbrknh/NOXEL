@@ -40,7 +40,31 @@ public readonly record struct SemVer(int Major, int Minor, int Patch, string Pre
         r = Patch.CompareTo(o.Patch); if (r != 0) return r;
         if (!IsPrerelease && o.IsPrerelease) return 1;   // 1.0.0 > 1.0.0-rc.1
         if (IsPrerelease && !o.IsPrerelease) return -1;
-        return string.CompareOrdinal(Prerelease, o.Prerelease);
+        return ComparePrerelease(Prerelease, o.Prerelease);
+    }
+
+    /// <summary>SemVer 2.0 precedence: dot-separated parts, numeric parts compared as numbers and ranked below text parts (rc.2 &lt; rc.10).</summary>
+    private static int ComparePrerelease(string? a, string? b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return string.CompareOrdinal(a, b);
+        var x = a.Split('.'); var y = b.Split('.');
+        for (int i = 0; i < Math.Min(x.Length, y.Length); i++)
+        {
+            bool xn = IsNumeric(x[i]), yn = IsNumeric(y[i]);
+            int r = xn && yn ? CompareNumeric(x[i], y[i])
+                  : xn ? -1 : yn ? 1
+                  : string.CompareOrdinal(x[i], y[i]);
+            if (r != 0) return Math.Sign(r);
+        }
+        return x.Length.CompareTo(y.Length);
+    }
+
+    private static bool IsNumeric(string s) => s.Length > 0 && s.All(char.IsAsciiDigit);
+
+    private static int CompareNumeric(string x, string y)
+    {
+        x = x.TrimStart('0'); y = y.TrimStart('0');
+        return x.Length != y.Length ? x.Length.CompareTo(y.Length) : string.CompareOrdinal(x, y);
     }
 
     public static bool operator >(SemVer a, SemVer b) => a.CompareTo(b) > 0;

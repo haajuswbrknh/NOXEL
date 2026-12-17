@@ -34,7 +34,9 @@ public sealed class SessionGuard
             var old = JsonFile.LoadOrDefault(_path, () => new Marker());
             PreviousEndedUnclean = true;
             crashes = old.Crashes.Where(c => DateTimeOffset.Now - c < TimeSpan.FromMinutes(10)).ToList();
-            crashes.Add(old.Started == default ? DateTimeOffset.Now : old.Started);
+            // Count the unclean end when it's found (now), not when that session started: a session that ran for
+            // hours and then crashed must still count towards a crash loop.
+            crashes.Add(DateTimeOffset.Now);
         }
         SafeMode = forceSafeMode || crashes.Count >= 2;
         if (SafeMode) crashes.Clear();   // safe mode resets the count, so the next normal start is normal

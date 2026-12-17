@@ -37,7 +37,7 @@ public class RollbackTests
         var back = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(s, NoxelJson.Options), NoxelJson.Options)!.Sanitized();
         Assert.Equal("Ctrl + Alt + F9", back.Hotkeys[HotkeyAction.EmergencyReset].Gesture);
         Assert.False(back.Hotkeys[HotkeyAction.EmergencyReset].Enabled);
-        Assert.Equal(6, back.Hotkeys.Count);
+        Assert.Equal(8, back.Hotkeys.Count);
     }
 
     [Fact]
@@ -46,6 +46,6 @@ public class RollbackTests
         const string rc = """{"version":3,"hotkeys":{"EmergencyReset":{"gesture":"Ctrl + Alt + F8","enabled":true}}}""";
         var s = JsonSerializer.Deserialize<AppSettings>(rc, NoxelJson.Options)!.Sanitized();
         Assert.Equal("Ctrl + Alt + F8", s.Hotkeys[HotkeyAction.EmergencyReset].Gesture);
-        Assert.Equal(6, s.Hotkeys.Count);
+        Assert.Equal(8, s.Hotkeys.Count);
     }
 }

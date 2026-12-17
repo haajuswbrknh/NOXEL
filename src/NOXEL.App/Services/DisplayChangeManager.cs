@@ -95,6 +95,8 @@ public sealed class DisplayChangeManager
     private bool TryTake(PendingDisplayChange expected) => ReferenceEquals(Interlocked.CompareExchange(ref _pending, null, expected), expected);
     public event Action<PendingDisplayChange>? PendingStarted;
     public event Action<PendingDisplayChange, ChangeDecision>? PendingEnded;
+    /// <summary>Raised when a kept mode couldn't be saved to Windows, so it lasts only until the next restart.</summary>
+    public event Action<PendingDisplayChange, string>? PersistFailed;
 
     public static string JournalPath => Path.Combine(AppPaths.Root, "recovery-display.json");
     /// <summary>Left by the watchdog when it restored a mode itself, so a late "Keep" can't persist that change.</summary>
@@ -230,7 +232,7 @@ public sealed class DisplayChangeManager
         if (decision == ChangeDecision.Keep)
         {
             var r = _display.Persist(p.Monitor.DeviceName, p.NewMode, p.Scaling);
-            if (!r.Success) Log.Warn("Persist failed: " + r.Message);
+            if (!r.Success) { Log.Warn("Persist failed: " + r.Message); PersistFailed?.Invoke(p, r.Message); }
             if (p.LayoutBefore is not null)
             {
                 // Saving the mode can reset the configuration scaling, so it is set again and saved.
@@ -238,12 +240,16 @@ public sealed class DisplayChangeManager
                 if (!sc.Success) Log.Warn("Keep-aspect save failed: " + sc.Message);
                 DeleteLayoutJournal();
             }
-            var key = AppSettings.ModeKey(p.Monitor.StableId, p.NewMode);
-            var s = _settings.Current;
-            s.KnownGoodModes.Remove(key);
-            s.KnownGoodModes.Add(key);
-            if (s.KnownGoodModes.Count > 200) s.KnownGoodModes.RemoveAt(0);
-            TrySave();
+            // A mode Windows wouldn't save isn't marked as known good, so the next switch to it still asks to confirm.
+            if (r.Success)
+            {
+                var key = AppSettings.ModeKey(p.Monitor.StableId, p.NewMode);
+                var s = _settings.Current;
+                s.KnownGoodModes.Remove(key);
+                s.KnownGoodModes.Add(key);
+                if (s.KnownGoodModes.Count > 200) s.KnownGoodModes.RemoveAt(0);
+                TrySave();
+            }
         }
         else
         {

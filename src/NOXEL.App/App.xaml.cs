@@ -59,6 +59,8 @@ public partial class App : Application
         bool startupLaunch = Program.Args.Any(a => a.Equals(StartupRegistration.StartupArg, StringComparison.OrdinalIgnoreCase));
         bool forceIntro = Program.Args.Any(a => a.Equals("--intro", StringComparison.OrdinalIgnoreCase));
         bool justUpdated = Program.Args.Any(a => a.Equals("--updated", StringComparison.OrdinalIgnoreCase));
+        // A preset's desktop shortcut started NOXEL: apply it and stay in the tray.
+        var presetLaunch = NoxelController.PresetFromArgs(Program.Args);
         bool intro = !startupLaunch && !justUpdated && (forceIntro || ThemeService.IntroAllowed(Settings));
 
         // Unclean-exit detection: two crashes within 10 minutes start this session in safe mode.
@@ -68,8 +70,9 @@ public partial class App : Application
         Controller = new NoxelController(_ui, _settingsStore) { SafeMode = Session.SafeMode };
         Controller.WindowRequested += OnWindowRequested;
         Controller.ExitRequested += ExitApp;
+        Controller.TrayPanelRequested += ShowTrayPanel;
 
-        if (!startupLaunch)
+        if (!startupLaunch && presetLaunch is null)
         {
             _main = new MainWindow(intro);
             var page = Program.Args.FirstOrDefault(a => a.StartsWith("--page=", StringComparison.OrdinalIgnoreCase));
@@ -81,6 +84,10 @@ public partial class App : Application
         Program.Instance?.ListenForActivation(() => _ui.TryEnqueue(() => ShowMain(page: null, relaunch: true)));
         // "NOXEL.exe --emergency-reset" (desktop shortcut) while NOXEL runs: reset off the UI thread.
         Program.Instance?.ListenForEmergencyReset(() => Controller?.EmergencyResetNow("shortcut"));
+        Program.Instance?.ListenForPresetRequest(id => _ui.TryEnqueue(() =>
+        {
+            if (Controller?.IsReady == true) _ = Controller.ApplyPresetAsync(id, fromHotkey: true);
+        }));
 
         try
         {
@@ -131,6 +138,7 @@ public partial class App : Application
             });
 #endif
         if (startupLaunch && Settings.StartupOpensCompact) ShowCompact();
+        if (presetLaunch is { } launchPreset) _ = Controller.ApplyPresetAsync(launchPreset, fromHotkey: true);
     }
 
     // ------------------------------------------------------------ windows
@@ -214,6 +222,30 @@ public partial class App : Application
         _trimTimer.Start();
     }
 
+    private TrayPanel? _trayPanel;
+
+    /// <summary>The tray icon's menu in NOXEL's look. Falls back to the plain Windows menu if the panel can't open.</summary>
+    private void ShowTrayPanel(int x, int y)
+    {
+        if (IsExiting || Controller?.IsReady != true) { Controller?.ShowClassicTrayMenu(); return; }
+        try
+        {
+            if (_trayPanel is null)
+            {
+                _trayPanel = new TrayPanel();
+                _trayPanel.Closed += (_, _) => _trayPanel = null;
+            }
+            _trayPanel.ShowAt(x, y);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Tray panel", ex);
+            try { _trayPanel?.Close(); } catch { }
+            _trayPanel = null;
+            Controller.ShowClassicTrayMenu();
+        }
+    }
+
     public void ShowCompact()
     {
         if (IsExiting || Controller?.IsReady != true) return;
@@ -236,6 +268,7 @@ public partial class App : Application
         _main?.ApplyThemeAnimated();
         _compact?.ApplyTheme();
         _confirm?.ApplyTheme();
+        _trayPanel?.ApplyTheme();
     }
 
     private void OnPendingDisplayChange(PendingDisplayChange p)
@@ -305,6 +338,7 @@ public partial class App : Application
         try { Controller?.Shutdown(); } catch (Exception ex) { Log.Crash("Shutdown", ex); }
         try { _confirm?.Close(); } catch { }
         try { _compact?.Close(); } catch { }
+        try { _trayPanel?.Close(); } catch { }
         try { _main?.Close(); } catch { }
         Exit();
     }

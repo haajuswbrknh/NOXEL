@@ -40,12 +40,14 @@ public sealed partial class CompactWindow : Window
         _c.ColorChanged += Refresh;
         _c.MonitorsChanged += Refresh;
         _c.PresetsChanged += Refresh;
+        _c.GameChanged += Refresh;
         AppWindow.Closing += (_, _) => SavePlacement();
         Closed += (_, _) =>
         {
             _c.ColorChanged -= Refresh;
             _c.MonitorsChanged -= Refresh;
             _c.PresetsChanged -= Refresh;
+            _c.GameChanged -= Refresh;
         };
         Refresh();
         Root.Loaded += (_, _) => Motion.WindowContentEnter(Root);
@@ -79,12 +81,27 @@ public sealed partial class CompactWindow : Window
         _updating = true;
         try
         {
-            PresetName.Text = _c.ActivePresetLabel;
+            var label = _c.ActivePresetLabel;
+            bool changed = PresetName.Text != label && PresetName.Text != "NOXEL";
+            PresetName.Text = label;
+            if (changed) Motion.Pop(PresetName);
             var m = _c.ToggleMonitor;
             var hk = App.Settings.Hotkeys.TryGetValue(HotkeyAction.ToggleColor, out var b) && b.Enabled ? b.Gesture : null;
             ModeText.Text = (m is null ? "No display" : $"{m.Current.Width}×{m.Current.Height} · {m.CurrentRefreshText}") +
                             (hk is null ? "" : $" · {hk}");
             ColorSwitch.IsOn = _c.ColorEnabled;
+            // The logo's ring takes the accent color while color effects are on.
+            LogoRing.BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources.ThemeDictionariesLookup(_c.ColorEnabled ? "NoxelAccent" : "NoxelGlassStroke");
+            LogoRing.BorderThickness = new Thickness(_c.ColorEnabled ? 1.5 : 1);
+            if (_c.ActiveGame is { } game)
+            {
+                GameText.Text = $"{game.Name} is running · {(_c.Presets.Find(game.PresetId)?.Name ?? "its preset")}";
+                GameChip.Visibility = Visibility.Visible;
+            }
+            else GameChip.Visibility = Visibility.Collapsed;
+            bool canStep = _c.CycleOrder().Count > 1;
+            PrevButton.IsEnabled = canStep;
+            NextButton.IsEnabled = canStep;
             var list = _c.Presets.Favorites.ToList();
             PresetBox.ItemsSource = list.Select(p => p.Name).ToList();
             PresetBox.Tag = list;
@@ -108,6 +125,9 @@ public sealed partial class CompactWindow : Window
         await _c.ApplyPresetAsync(p.Id);
         Refresh();
     }
+
+    private async void OnPrevPreset(object sender, RoutedEventArgs e) { await _c.StepPresetAsync(-1); Refresh(); }
+    private async void OnNextPreset(object sender, RoutedEventArgs e) { await _c.StepPresetAsync(1); Refresh(); }
 
     private void OnPin(object sender, RoutedEventArgs e)
     {

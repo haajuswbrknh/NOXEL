@@ -103,7 +103,7 @@ public readonly record struct HotkeyGesture(HotkeyModifiers Modifiers, uint Virt
     }
 }
 
-public enum HotkeyAction { ToggleNativeStretched, ToggleColor, Favorite1, Favorite2, ShowWindow, EmergencyReset }
+public enum HotkeyAction { ToggleNativeStretched, ToggleColor, Favorite1, Favorite2, ShowWindow, EmergencyReset, NextPreset, PreviousPreset }
 
 public sealed class HotkeyBinding
 {
@@ -121,6 +121,9 @@ public static class HotkeyDefaults
         [HotkeyAction.Favorite2] = new() { Gesture = "Ctrl + Shift + 2" },
         [HotkeyAction.ShowWindow] = new() { Gesture = null, Enabled = false },
         [HotkeyAction.EmergencyReset] = new() { Gesture = "Ctrl + Alt + Shift + R" },
+        // Off until turned on, so a new version never takes keys another app already uses.
+        [HotkeyAction.NextPreset] = new() { Gesture = "Ctrl + Alt + PageDown", Enabled = false },
+        [HotkeyAction.PreviousPreset] = new() { Gesture = "Ctrl + Alt + PageUp", Enabled = false },
     };
 
     public static string Describe(HotkeyAction a) => a switch
@@ -131,6 +134,8 @@ public static class HotkeyDefaults
         HotkeyAction.Favorite2 => "Apply favorite preset 2",
         HotkeyAction.ShowWindow => "Show NOXEL",
         HotkeyAction.EmergencyReset => "Emergency reset (colors off, saved display modes back)",
+        HotkeyAction.NextPreset => "Next preset (favorites, or all presets when you have none)",
+        HotkeyAction.PreviousPreset => "Previous preset",
         _ => a.ToString(),
     };
 }

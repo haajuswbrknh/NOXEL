@@ -31,6 +31,7 @@ public sealed class ColorService
     private readonly GammaRampEngine _ramp = new();
     private IReadOnlyList<string> _devices = Array.Empty<string>();
     private bool _journalWritten;
+    private string? _journaledSet;   // which outputs the journal on disk covers; a newly captured original rewrites it
     private bool _vibOk, _matOk, _rampOk;
     private string _matReason = "", _rampReason = "";
 
@@ -225,7 +226,10 @@ public sealed class ColorService
 
     private void WriteJournalOnce()
     {
-        if (_journalWritten) return;
+        // Ramp originals can be captured later (a monitor added, ramps unblocked), so the journal is rewritten whenever
+        // the set of outputs it would cover changes; otherwise a crash would leave those monitors' ramps changed.
+        var set = string.Join("|", _vibrance.Outputs.Select(o => "v:" + o.GdiName).Concat(_ramp.Originals.Keys.Select(d => "r:" + d)).Order(StringComparer.Ordinal));
+        if (_journalWritten && set == _journaledSet) return;
         try
         {
             var j = new ColorRecoveryJournal();
@@ -233,6 +237,7 @@ public sealed class ColorService
             foreach (var (d, r) in _ramp.Originals) j.RampOriginals[d] = Convert.ToBase64String(System.Runtime.InteropServices.MemoryMarshal.AsBytes(r.AsSpan()));
             JsonFile.Save(AppPaths.RecoveryJournal, j);
             _journalWritten = true;
+            _journaledSet = set;
         }
         catch (Exception ex) { Log.Error("Write color journal", ex); }
     }
@@ -241,6 +246,7 @@ public sealed class ColorService
     {
         try { File.Delete(AppPaths.RecoveryJournal); } catch { }
         _journalWritten = false;
+        _journaledSet = null;
     }
 
     /// <summary>

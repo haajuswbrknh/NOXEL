@@ -336,6 +336,31 @@ public class BackupArchiveTests
         Assert.Contains("Light", r.ReadToEnd());
     }
 
+    [Fact]
+    public void Backup_CarriesImportedLuts_AndRejectsOddLutNames()
+    {
+        using var d = new TempDataDir();
+        WriteData(d, "Dark");
+        var name = new string('a', 40) + ".cube";
+        Directory.CreateDirectory(AppPaths.Luts);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(AppPaths.Luts, name), "LUT_3D_SIZE 2\n");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(AppPaths.Luts, "notes.txt"), "not a lut");
+        var backup = System.IO.Path.Combine(d.Path, "luts" + BackupArchive.Extension);
+        BackupArchive.Create(backup, "9.9.9");
+        using (var z = ZipFile.OpenRead(backup))
+        {
+            Assert.NotNull(z.GetEntry("luts/" + name));
+            Assert.DoesNotContain(z.Entries, e => e.FullName.EndsWith("notes.txt"));
+        }
+
+        Directory.Delete(AppPaths.Luts, true);
+        BackupArchive.Restore(backup, "9.9.9");
+        Assert.True(System.IO.File.Exists(System.IO.Path.Combine(AppPaths.Luts, name)));
+
+        Assert.Throws<InvalidDataException>(() => BackupArchive.Validate(Zip(d, ("manifest.json", GoodManifest), ("luts/../evil.cube", "x"))));
+        Assert.Throws<InvalidDataException>(() => BackupArchive.Validate(Zip(d, ("manifest.json", GoodManifest), ("luts/short.cube", "x"))));
+    }
+
     private static string Zip(TempDataDir d, params (string name, string content)[] entries)
     {
         var p = System.IO.Path.Combine(d.Path, Guid.NewGuid().ToString("N") + BackupArchive.Extension);

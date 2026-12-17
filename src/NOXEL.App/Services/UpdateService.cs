@@ -252,6 +252,7 @@ public sealed class UpdateService
             if (resp.Content.Headers.ContentLength is { } len && len != asset.Size) { Fail("The server reported a different file size than the release. Rejected."); return; }
 
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var tooLarge = false;
             await using (var input = await resp.Content.ReadAsStreamAsync(ct))
             await using (var output = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.Asynchronous))
             {
@@ -261,7 +262,7 @@ public sealed class UpdateService
                 int n;
                 while ((n = await input.ReadAsync(buffer, ct)) > 0)
                 {
-                    if (Received + n > asset.Size) { Fail("The download is larger than the release says. Rejected."); return; }
+                    if (Received + n > asset.Size) { tooLarge = true; break; }
                     await output.WriteAsync(buffer.AsMemory(0, n), ct);
                     sha.AppendData(buffer, 0, n);
                     Received += n;
@@ -274,6 +275,8 @@ public sealed class UpdateService
                     }
                 }
             }
+
+            if (tooLarge) { Delete(partial); Fail("The download is larger than the release says. It was deleted and nothing was installed."); return; }
 
             Stage = DownloadStage.Verifying;
             StageMessage = "Verifying…";
@@ -304,6 +307,12 @@ public sealed class UpdateService
         {
             Delete(partial);
             Fail("The download failed: " + ex.Message.TrimEnd('.') + ". Try again later.");
+        }
+        catch (Exception ex)
+        {
+            // Anything unexpected must still end the download, or Settings would show "Downloading" forever.
+            Delete(partial);
+            Fail("The download failed unexpectedly (" + ex.GetType().Name + "). Nothing was installed; try again later.");
         }
     }
 

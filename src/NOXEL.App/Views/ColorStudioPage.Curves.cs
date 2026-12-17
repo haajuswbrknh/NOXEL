@@ -111,9 +111,8 @@ public sealed partial class ColorStudioPage
     {
         var curve = new Curve(_curvePts);
         _pending = _pending with { Curves = WithChannel(_pending.Curves, _curveCh, curve) };
-        _dirty = true;
-        LookSummary.Text = _pending.Summary();
-        if (App.Settings.LivePreview || !_c.ColorEnabled) ScheduleFlush();
+        LookSummary.Text = SummaryWithLut(_pending);
+        MarkEdited();
         CurveResetChannel.IsEnabled = !curve.IsIdentity;
         CurveResetAll.IsEnabled = !_pending.Curves.IsIdentity;
         UpdateCurveInfo();
@@ -347,9 +346,8 @@ public sealed partial class ColorStudioPage
         _pending = _pending with { Curves = ToneCurves.Identity };
         _curvePts = Curve.Identity.Points.ToList();
         _curveSel = -1;
-        _dirty = true;
-        LookSummary.Text = _pending.Summary();
-        if (App.Settings.LivePreview || !_c.ColorEnabled) ScheduleFlush();
+        LookSummary.Text = SummaryWithLut(_pending);
+        MarkEdited();
         RefreshCurves();
     }
 }

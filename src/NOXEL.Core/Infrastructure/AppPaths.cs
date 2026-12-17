@@ -23,6 +23,8 @@ public static class AppPaths
     public static string History => Path.Combine(Root, "history.jsonl");
     /// <summary>Automatic backups (before upgrades and restores).</summary>
     public static string Backups => Path.Combine(Root, "backups");
+    /// <summary>Imported .cube LUTs, each named by the hash of its content.</summary>
+    public static string Luts => Path.Combine(Root, "luts");
     /// <summary>Present while NOXEL runs; left behind by a crash (see SessionGuard).</summary>
     public static string SessionMarker => Path.Combine(Root, "session.json");
 

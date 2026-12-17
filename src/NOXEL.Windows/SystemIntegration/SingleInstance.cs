@@ -11,6 +11,9 @@ public sealed class SingleInstance : IDisposable
     private const string MutexName = @"Local\NOXEL.SingleInstance.7f3c2a91";
     private const string EventName = @"Local\NOXEL.Activate.7f3c2a91";
     private const string EmergencyEventName = @"Local\NOXEL.EmergencyReset.7f3c2a91";
+    private const string PresetEventName = @"Local\NOXEL.ApplyPreset.7f3c2a91";
+    private EventWaitHandle? _preset;
+    private RegisteredWaitHandle? _presetWait;
     private readonly Mutex _mutex;
     private readonly EventWaitHandle? _activate;
     private EventWaitHandle? _emergency;
@@ -65,8 +68,45 @@ public sealed class SingleInstance : IDisposable
         catch { return false; }
     }
 
+    private static string PresetRequestFile => Path.Combine(Noxel.Core.Infrastructure.AppPaths.Root, "preset-request.txt");
+
+    /// <summary>
+    /// The running NOXEL listens for "NOXEL.exe --preset=&lt;id&gt;" (a preset's desktop shortcut). The second launch writes
+    /// the id to a small file in NOXEL's data folder and signals; the callback runs on a thread-pool thread.
+    /// </summary>
+    public void ListenForPresetRequest(Action<Guid> onPreset)
+    {
+        _preset ??= new EventWaitHandle(false, EventResetMode.AutoReset, PresetEventName + _scope);
+        _presetWait = ThreadPool.RegisterWaitForSingleObject(_preset, (_, _) =>
+        {
+            try
+            {
+                var text = File.ReadAllText(PresetRequestFile).Trim();
+                File.Delete(PresetRequestFile);
+                if (Guid.TryParse(text, out var id)) onPreset(id);
+            }
+            catch { }
+        }, null, Timeout.Infinite, executeOnlyOnce: false);
+    }
+
+    /// <summary>Asks the running NOXEL to apply a preset. False when no NOXEL is listening.</summary>
+    public static bool SignalPreset(Guid id, string scope = "")
+    {
+        try
+        {
+            if (!EventWaitHandle.TryOpenExisting(PresetEventName + scope, out var e)) return false;
+            Directory.CreateDirectory(Noxel.Core.Infrastructure.AppPaths.Root);
+            File.WriteAllText(PresetRequestFile, id.ToString("D"));
+            using (e) e.Set();
+            return true;
+        }
+        catch { return false; }
+    }
+
     public void Dispose()
     {
+        _presetWait?.Unregister(null);
+        _preset?.Dispose();
         _wait?.Unregister(null);
         _emergencyWait?.Unregister(null);
         _emergency?.Dispose();

@@ -18,7 +18,7 @@ namespace Noxel.App.Services;
 /// </summary>
 public static class LutService
 {
-    public static string LibraryDir => Path.Combine(AppPaths.Root, "luts");
+    public static string LibraryDir => AppPaths.Luts;
     private static string ProfileDir => Path.Combine(LibraryDir, "profiles");
     internal static string JournalPath => Path.Combine(AppPaths.Root, "recovery-lut.json");
     private static readonly object Gate = new();

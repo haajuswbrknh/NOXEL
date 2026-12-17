@@ -41,7 +41,20 @@ internal static class PortableUpdater
                 return Error("The running NOXEL doesn't match the file to update. Nothing was changed.");
             if (!old.WaitForExit(30_000)) return Error("NOXEL didn't close in time, so the update wasn't applied. Try again.");
         }
-        catch (ArgumentException) { /* already exited: fine, but we could not confirm identity → require name match */
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // Already exited (or exiting while its path was read): we couldn't confirm identity → require a name match,
+            // and make sure it has really gone before touching the file.
+            if (ex is not ArgumentException)
+            {
+                try
+                {
+                    using var again = Process.GetProcessById(pid);
+                    if (!again.WaitForExit(30_000)) return Error("NOXEL didn't close in time, so the update wasn't applied. Try again.");
+                }
+                catch (ArgumentException) { }
+                catch (InvalidOperationException) { }
+            }
             if (!Path.GetFileName(target).Contains("NOXEL", StringComparison.OrdinalIgnoreCase))
                 return Error("Couldn't confirm which program to update. Nothing was changed.");
         }

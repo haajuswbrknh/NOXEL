@@ -3,6 +3,59 @@
 `scripts/release.ps1` copies the section for the version being released into the GitHub release, so each version
 needs a `## x.y.z` section here before it can be released.
 
+## 1.2.0
+
+**Downloads**
+* `NOXEL-Setup.exe` — Installer (recommended) for Windows x64.
+* `NOXEL.exe` — Portable Version (no installation required), self-contained Windows x64 app.
+* `NOXEL-source.zip` — Matching source code and build instructions (GPL-3.0-only).
+
+### New
+* **Game profiles** (Presets › Game profiles): link a game to a preset. NOXEL applies the preset once when the game
+  comes to the front and puts your previous look back when the game closes, if that preset is still active and
+  unchanged. NOXEL only watches which window is in front and reads process names from Windows' process list; it never
+  opens, reads or writes a game's memory. Gaming Safety Mode still applies. Off in safe mode.
+* **Tray panel:** right-clicking the tray icon opens a NOXEL-styled panel with the current preset, mode, color switch,
+  running game, favorite presets, Native/Stretched and Open, Compact, Settings and Exit.
+* **Compact view:** previous and next preset buttons, a ring on the logo while color effects are on, and a line for
+  the running game and its preset.
+* **Preset desktop shortcuts:** "Add shortcut to desktop" in the preset editor makes a shortcut that applies that
+  preset, whether NOXEL is running or not.
+* **Next and previous preset hotkeys** (Ctrl+Alt+PageDown and Ctrl+Alt+PageUp, off by default). They cycle through
+  your favorites, or through all presets when you have fewer than two favorites.
+* **Dead pixel test** (Display › Dead pixel test): fills the chosen monitor with solid colors. Click or use the arrow
+  keys to step, H for help, Esc to close.
+* **Smoother page entrances** that respect the animations setting and Windows' reduced motion.
+
+### Changes
+* **Color Studio, live preview off:** slider, curve and LUT strength changes wait for **Apply changes**, and the new
+  **Discard changes** button drops them. The effects switch and the LUT switch now act in one click.
+* **Preset editor:** unsaved typing survives changes made from the tray, a hotkey or a game. Picking another preset
+  with unsaved changes asks Save, Don't save or Cancel.
+* **Portable mode and backups** now carry imported LUTs. Older backups still restore.
+
+### Fixes
+* Settings › Find a setting showed "Global shortcuts" for almost any search.
+* Saving a preset from the current look didn't keep its LUT.
+* A second preset applied while a display change waited for Keep / Revert could be rolled back by the first.
+* Saving a preset whose monitor isn't connected dropped its display mode.
+* The Display page could use a resolution picked for a different monitor.
+* Emergency reset left LUT and HDR profile settings behind, so turning effects back on didn't reinstall them.
+* Two crashes in a row didn't always start safe mode.
+* The portable updater could fail when Windows wouldn't let it inspect the old NOXEL process.
+* An oversized update download left a partial file behind, and an unexpected error left "Downloading" on screen.
+* A display mode Windows wouldn't save was still treated as known-good. NOXEL now says it may go back after a restart.
+* A failed Windows LUT profile write was retried on every slider move.
+* Prerelease versions were compared as text (rc.10 sorted before rc.2).
+* The color recovery journal missed monitors added after the first apply.
+* Look import deleted other temp files, and rejected color JSON with only dark boost, highlights or curves.
+* A de-duplicated preset name could go past the 48-character limit.
+* A hotkey pressed while presets were refreshing could hit a half-built list.
+
+### Known limitations
+Unchanged from 1.1.1; see [docs/KNOWN-LIMITATIONS.md](https://github.com/reprinted/NOXEL/blob/main/docs/KNOWN-LIMITATIONS.md).
+Not code-signed.
+
 ## 1.1.1
 
 **Downloads**

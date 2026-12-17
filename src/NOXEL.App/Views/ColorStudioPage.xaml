@@ -97,7 +97,7 @@
                                     <TextBlock x:Name="LookSummary" Style="{StaticResource FaintText}" />
                                 </StackPanel>
                                 <ToggleSwitch x:Name="LiveSwitch" Grid.Column="1" HorizontalAlignment="Right" OnContent="Live preview" OffContent="Live preview" Toggled="OnLiveToggled"
-                                              AutomationProperties.Name="Live preview" ToolTipService.ToolTip="Apply changes while you drag" />
+                                              AutomationProperties.Name="Live preview" ToolTipService.ToolTip="On: changes show on screen and are saved as you make them. Off: they wait until you press Apply changes." />
                             </Grid>
                             <StackPanel x:Name="Rows" Spacing="6" />
                             <TextBlock Style="{StaticResource FaintText}" Margin="0,8,0,0"
@@ -296,6 +296,8 @@
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Actions" Style="{StaticResource CardTitle}" />
                                 <Button x:Name="ApplyButton" Content="Apply look" Style="{StaticResource NoxelPrimaryButton}" HorizontalAlignment="Stretch" Click="OnApply" />
+                                <Button x:Name="DiscardButton" Content="Discard changes" HorizontalAlignment="Stretch" Click="OnDiscard" Visibility="Collapsed"
+                                        ToolTipService.ToolTip="Drops the changes you haven't applied yet." />
                                 <ToggleButton x:Name="CompareButton" HorizontalAlignment="Stretch" CornerRadius="{StaticResource NoxelRadiusPill}" Checked="OnCompare" Unchecked="OnCompare"
                                               Content="Compare with original" AutomationProperties.Name="Compare with original colors" />
                                 <Button Content="Save as preset…" HorizontalAlignment="Stretch" Click="OnSave" />

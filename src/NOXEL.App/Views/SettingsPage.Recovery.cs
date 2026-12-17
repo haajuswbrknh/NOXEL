@@ -132,6 +132,12 @@ public sealed partial class SettingsPage
                 var src = Path.Combine(AppPaths.Root, name);
                 if (File.Exists(src)) File.Copy(src, Path.Combine(target, name), overwrite: true);
             }
+            // Imported LUTs move too, or presets that use one would lose it.
+            foreach (var lut in BackupArchive.LutFiles(AppPaths.Root))
+            {
+                Directory.CreateDirectory(Path.Combine(target, "luts"));
+                File.Copy(lut, Path.Combine(target, "luts", Path.GetFileName(lut)), overwrite: true);
+            }
             // The running NOXEL still has files open in the portable folder, so it is only marked here; the restarted
             // NOXEL ignores a marked folder and renames it once this one has exited.
             if (!toPortable) File.WriteAllText(Path.Combine(AppPaths.Root, AppPaths.PortableOffMarker), "Portable mode was turned off. NOXEL now keeps its settings in " + target);
@@ -155,6 +161,7 @@ public sealed partial class SettingsPage
             var p = Path.Combine(folder, name);
             if (File.Exists(p)) System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, p, name);
         }
+        BackupArchive.AddLuts(zip, folder);
     }
 
     // ---------------- recent changes ----------------

@@ -3,22 +3,45 @@
 
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Noxel.Core.Color.Lut;
 using Noxel.Core.Presets;
 using Noxel.Core.Settings;
 
 namespace Noxel.Core.Infrastructure;
 
 /// <summary>
-/// Complete settings backup: a .noxelbackup file (zip) with a manifest, settings.json, presets.json and the change
-/// history. Restoring validates everything before writing anything: the manifest, entry names and sizes, and that
+/// Complete settings backup: a .noxelbackup file (zip) with a manifest, settings.json, presets.json, the change
+/// history and imported LUTs (luts/&lt;hash&gt;.cube, which presets point to). Restoring validates everything before writing anything: the manifest, entry names and sizes, and that
 /// settings and presets parse as NOXEL data. Backups contain data only; nothing in them is ever executed.
 /// </summary>
 public static class BackupArchive
 {
     public const string Extension = ".noxelbackup";
     public const string FormatId = "noxel-backup";
-    private const long MaxEntryBytes = JsonFile.MaxFileBytes, MaxArchiveBytes = 16 * 1024 * 1024;
+    private const long MaxEntryBytes = JsonFile.MaxFileBytes, MaxArchiveBytes = 128 * 1024 * 1024, MaxLutBytesTotal = 256L * 1024 * 1024;
     private static readonly string[] Allowed = { "manifest.json", "settings.json", "presets.json", "history.jsonl" };
+    private static readonly Regex LutName = new("^[0-9a-f]{40}\\.cube$", RegexOptions.CultureInvariant);
+
+    /// <summary>True for the name NOXEL gives an imported LUT (its content hash), the only LUT names copied or restored.</summary>
+    public static bool IsLutFileName(string name) => LutName.IsMatch(name);
+
+    /// <summary>The imported LUT files in a data folder, by full path.</summary>
+    public static IEnumerable<string> LutFiles(string dataFolder)
+    {
+        var dir = Path.Combine(dataFolder, "luts");
+        if (!Directory.Exists(dir)) return Array.Empty<string>();
+        return Directory.EnumerateFiles(dir, "*.cube").Where(f => IsLutFileName(Path.GetFileName(f)) && new FileInfo(f).Length <= CubeLut.MaxFileBytes).ToList();
+    }
+
+    /// <summary>Adds a data folder's imported LUTs to a zip as luts/&lt;name&gt;.</summary>
+    public static void AddLuts(ZipArchive zip, string dataFolder)
+    {
+        foreach (var f in LutFiles(dataFolder)) zip.CreateEntryFromFile(f, "luts/" + Path.GetFileName(f), CompressionLevel.Optimal);
+    }
+
+    private static bool IsLutEntry(string fullName) =>
+        fullName.StartsWith("luts/", StringComparison.Ordinal) && IsLutFileName(fullName["luts/".Length..]);
 
     public sealed class Manifest
     {
@@ -42,6 +65,7 @@ public static class BackupArchive
             using (var w = new StreamWriter(zip.CreateEntry("manifest.json").Open())) w.Write(JsonSerializer.Serialize(m, NoxelJson.Options));
             foreach (var (name, path) in new[] { ("settings.json", AppPaths.Settings), ("presets.json", AppPaths.Presets), ("history.jsonl", AppPaths.History) })
                 if (File.Exists(path)) zip.CreateEntryFromFile(path, name, CompressionLevel.Optimal);
+            AddLuts(zip, AppPaths.Root);
         }
         File.Move(tmp, destination, overwrite: true);
         return destination;
@@ -54,8 +78,14 @@ public static class BackupArchive
         if (!info.Exists) throw new InvalidDataException("The file doesn't exist.");
         if (info.Length > MaxArchiveBytes) throw new InvalidDataException("The file is too large to be a NOXEL backup.");
         using var zip = ZipFile.OpenRead(file);
+        long lutBytes = 0;
         foreach (var e in zip.Entries)
         {
+            if (IsLutEntry(e.FullName))
+            {
+                if (e.Length > CubeLut.MaxFileBytes || (lutBytes += e.Length) > MaxLutBytesTotal) throw new InvalidDataException($"{e.FullName} is too large.");
+                continue;
+            }
             if (!Allowed.Contains(e.FullName)) throw new InvalidDataException($"Unexpected file in the backup: {e.FullName}");
             if (e.Length > MaxEntryBytes) throw new InvalidDataException($"{e.FullName} is too large.");
         }
@@ -82,6 +112,16 @@ public static class BackupArchive
         foreach (var (name, path) in new[] { ("settings.json", AppPaths.Settings), ("presets.json", AppPaths.Presets), ("history.jsonl", AppPaths.History) })
         {
             if (zip.GetEntry(name) is not { } e) continue;
+            var tmp = path + ".restore";
+            e.ExtractToFile(tmp, overwrite: true);
+            File.Move(tmp, path, overwrite: true);
+        }
+        // LUTs are only added: a file's name is the hash of its content, so one already there is the same LUT.
+        foreach (var e in zip.Entries.Where(e => IsLutEntry(e.FullName)))
+        {
+            Directory.CreateDirectory(AppPaths.Luts);
+            var path = Path.Combine(AppPaths.Luts, e.FullName["luts/".Length..]);
+            if (File.Exists(path)) continue;
             var tmp = path + ".restore";
             e.ExtractToFile(tmp, overwrite: true);
             File.Move(tmp, path, overwrite: true);

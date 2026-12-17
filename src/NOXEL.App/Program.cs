@@ -66,6 +66,8 @@ public static class Program
         if (!Instance.IsFirst)
         {
             Infrastructure.WindowHelper.AllowAnyForeground();
+            // A preset's desktop shortcut: the running NOXEL applies it and stays where it is.
+            if (Services.NoxelController.PresetFromArgs(args) is { } preset && SingleInstance.SignalPreset(preset, testScope)) { Instance.Dispose(); return 0; }
             Instance.SignalFirstInstance();
             Instance.Dispose();
             return 0;

@@ -72,9 +72,15 @@
                             <StackPanel><TextBlock Text="CONNECTION" Style="{StaticResource SectionLabel}" /><TextBlock x:Name="ConnText" Style="{StaticResource StatValue}" FontSize="13" FontWeight="SemiBold" FontFamily="{ThemeResource ContentControlThemeFontFamily}" /></StackPanel>
                             <StackPanel><TextBlock Text="ROLE" Style="{StaticResource SectionLabel}" /><TextBlock x:Name="RoleText" Style="{StaticResource StatValue}" FontSize="13" FontWeight="SemiBold" FontFamily="{ThemeResource ContentControlThemeFontFamily}" /></StackPanel>
                         </VariableSizedWrapGrid>
-                        <Button Grid.Column="2" Style="{StaticResource IconButton}" Click="OnRefresh" VerticalAlignment="Center" AutomationProperties.Name="Re-scan monitors" ToolTipService.ToolTip="Re-scan monitors">
-                            <FontIcon Glyph="&#xE72C;" FontSize="15" />
-                        </Button>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource IconButton}" Click="OnPixelTest" AutomationProperties.Name="Dead pixel test"
+                                    ToolTipService.ToolTip="Dead pixel test: fills this monitor with steady solid colors so stuck or dead pixels stand out">
+                                <FontIcon Glyph="&#xE8B3;" FontSize="15" />
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Click="OnRefresh" AutomationProperties.Name="Re-scan monitors" ToolTipService.ToolTip="Re-scan monitors">
+                                <FontIcon Glyph="&#xE72C;" FontSize="15" />
+                            </Button>
+                        </StackPanel>
                         <TextBlock x:Name="IdText" Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource FaintText}" FontFamily="{StaticResource NoxelMono}" IsTextSelectionEnabled="True" />
                     </Grid>
                 </Border>

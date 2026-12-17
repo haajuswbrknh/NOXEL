@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Noxel.App.Services;
+using Noxel.Core.Infrastructure;
 
 namespace Noxel.App.Animations;
 
@@ -50,42 +51,81 @@ public static class Motion
     private static CompositionEasingFunction EaseFade(Compositor c) => c.CreateCubicBezierEasingFunction(FadeA, FadeB);
     public static CompositionEasingFunction EaseInOut(Compositor c) => c.CreateCubicBezierEasingFunction(InOutA, InOutB);
 
-    private static void AnimateTranslation(Visual v, Vector3 to, TimeSpan d, Vector3? from = null)
+    private static void AnimateTranslation(Visual v, Vector3 to, TimeSpan d, Vector3? from = null, TimeSpan? delay = null)
     {
         var c = v.Compositor;
         var a = c.CreateVector3KeyFrameAnimation();
         if (from is { } f) a.InsertKeyFrame(0f, f);
         a.InsertKeyFrame(1f, to, EaseOut(c));
         a.Duration = d;
+        Delay(a, delay);
         a.Target = "Translation";
         v.StartAnimation("Translation", a);
     }
 
-    private static void AnimateScalar(Visual v, string prop, float to, TimeSpan d, float? from = null, CompositionEasingFunction? ease = null)
+    private static void AnimateScalar(Visual v, string prop, float to, TimeSpan d, float? from = null, CompositionEasingFunction? ease = null, TimeSpan? delay = null)
     {
         var c = v.Compositor;
         var a = c.CreateScalarKeyFrameAnimation();
         if (from is { } f) a.InsertKeyFrame(0f, f);
         a.InsertKeyFrame(1f, to, ease ?? EaseOut(c));
         a.Duration = d;
+        Delay(a, delay);
         v.StartAnimation(prop, a);
+    }
+
+    /// <summary>Holds the first key frame during the delay, so a waiting element doesn't flash at its final value.</summary>
+    private static void Delay(KeyFrameAnimation a, TimeSpan? delay)
+    {
+        if (delay is not { } d || d <= TimeSpan.Zero) return;
+        a.DelayTime = d;
+        a.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
     }
 
     // ---------------- page transitions ----------------
 
-    /// <summary>New page: short fade with a gentle 10 px rise. With motion blur, a fading motion trail follows it.</summary>
+    /// <summary>
+    /// New page: short fade with a gentle 10 px rise, and the page's sections (children of its "PagePanel") follow
+    /// one after another. With motion blur, a fading motion trail follows it.
+    /// </summary>
     public static void PageEnter(FrameworkElement page, UIElement? trailHost)
     {
         var v = V(page);
+        var sections = page.FindName("PagePanel") as Panel;
         if (!Enabled)
         {
             v.StopAnimation("Opacity"); v.StopAnimation("Translation");
             v.Opacity = 1; v.Properties.InsertVector3("Translation", Vector3.Zero);
+            if (sections is not null) foreach (var s in sections.Children) Settle(s);
             return;
         }
         AnimateScalar(v, "Opacity", 1f, Page, from: 0f, ease: EaseFade(v.Compositor));
         AnimateTranslation(v, Vector3.Zero, Page, from: new Vector3(0, 10, 0));
+        if (sections is not null) StaggerSections(sections);
         if (MotionBlur && trailHost is not null) MotionTrail.Play(page, trailHost, new Vector3(0, 10, 0), Page);
+    }
+
+    /// <summary>Fades and lifts a panel's visible children one after another (no overshoot, within the entrance budget).</summary>
+    private static void StaggerSections(Panel panel)
+    {
+        var index = 0;
+        var length = TimeSpan.FromMilliseconds(MotionTiming.SectionMs);
+        foreach (var child in panel.Children)
+        {
+            if (child.Visibility != Visibility.Visible) continue;
+            if (index >= MotionTiming.MaxStaggeredSections) { Settle(child); continue; }
+            var sv = V(child);
+            var delay = TimeSpan.FromMilliseconds(MotionTiming.SectionDelayMs(index++));
+            AnimateScalar(sv, "Opacity", 1f, length, from: 0f, ease: EaseFade(sv.Compositor), delay: delay);
+            AnimateTranslation(sv, Vector3.Zero, length, from: new Vector3(0, MotionTiming.SectionRisePx, 0), delay: delay);
+        }
+    }
+
+    private static void Settle(UIElement element)
+    {
+        var visual = V(element);
+        visual.StopAnimation("Opacity"); visual.StopAnimation("Translation");
+        visual.Opacity = 1f; visual.Properties.InsertVector3("Translation", Vector3.Zero);
     }
 
     /// <summary>

@@ -23,6 +23,43 @@ public sealed partial class ColorStudioPage
     private LutApproximation? _lutFit;
     private DispatcherQueueTimerHolder? _lutTimer;
     private bool _lutUpdating;
+    // Live preview off: the strength and "Show in recordings" of the LUT in use wait for Apply changes. The LUT's own
+    // on/off switch acts at once, like the effects switch.
+    private bool _lutStaged;
+    private LutSelection? _lutStagedFrom;
+    private bool LutStaged => _lutStaged;
+
+    private void StageLut()
+    {
+        _lutStagedFrom ??= _c.Settings.WorkingLut;
+        _lutStaged = true;
+        UpdateApplyState();
+    }
+
+    private void ClearLutStage()
+    {
+        _lutStaged = false;
+        _lutStagedFrom = null;
+    }
+
+    /// <summary>Applies the staged LUT changes to the LUT in use (part of Apply changes).</summary>
+    private void ApplyLutStage()
+    {
+        if (!LutStaged) return;
+        ClearLutStage();
+        if (_c.Settings.WorkingLut is not { } cur || _lutDraft is not { } d || d.Id != cur.Id) { RefreshLut(); return; }
+        _c.SetWorkingLut(cur with { Intensity = d.Intensity, ForRecordings = d.ForRecordings });
+        RefreshLut();
+    }
+
+    /// <summary>Drops staged LUT changes; the card shows the LUT in use again.</summary>
+    private void DiscardLutStage()
+    {
+        if (!LutStaged) return;
+        ClearLutStage();
+        if (_lutDraft is not null && _c.Lut.Selection is { } inUse && inUse.Id == _lutDraft.Id) _lutDraft = inUse;
+        RefreshLut();
+    }
 
     private sealed class DispatcherQueueTimerHolder { public required Microsoft.UI.Dispatching.DispatcherQueueTimer Timer; }
 
@@ -96,7 +133,9 @@ public sealed partial class ColorStudioPage
     /// <summary>The controller's LUT state changed (any thread): follow the LUT in use unless a different draft is open.</summary>
     private void OnLutStateChanged() => DispatcherQueue.TryEnqueue(() =>
     {
-        if (_lutDraft is null || _c.Lut.Selection?.Id == _lutDraft.Id) _lutDraft = _c.Lut.Selection ?? _lutDraft;
+        // Staged LUT changes stay while the LUT they started from is still the one in the look.
+        if (LutStaged && !ReferenceEquals(_c.Settings.WorkingLut, _lutStagedFrom)) ClearLutStage();
+        if (!LutStaged && (_lutDraft is null || _c.Lut.Selection?.Id == _lutDraft.Id)) _lutDraft = _c.Lut.Selection ?? _lutDraft;
         RefreshLut();
         LookSummary.Text = SummaryWithLut(_pending);
     });
@@ -140,6 +179,7 @@ public sealed partial class ColorStudioPage
             && !await Dialogs.ConfirmDestructiveAsync(XamlRoot, ActualTheme, "Use an approximate LUT?",
                    fit.Accuracy.Describe() + " Compare the previews to see where it differs.", "Use it anyway"))
             return;
+        ClearLutStage();   // "Use this LUT" is an explicit action: it applies now
         _c.SetWorkingLut(sel with { Enabled = true });
         if (!_c.ColorEnabled) _c.SetColorEnabled(true);
         RefreshLut();
@@ -163,12 +203,14 @@ public sealed partial class ColorStudioPage
             }
         }
         _c.SetWorkingLut(current with { Enabled = on });
+        if (_lutStaged) _lutStagedFrom = _c.Settings.WorkingLut;   // waiting strength changes still apply to this LUT
         if (on && !_c.ColorEnabled) _c.SetColorEnabled(true);
         RefreshLut();
     }
 
     private void OnLutRemove(object sender, RoutedEventArgs e)
     {
+        ClearLutStage();
         _c.SetWorkingLut(null);
         RefreshLut();
     }
@@ -191,7 +233,11 @@ public sealed partial class ColorStudioPage
     {
         if (_lutUpdating || _lutDraft is null) return;
         _lutDraft = _lutDraft with { ForRecordings = LutRecordSwitch.IsOn };
-        if (_c.Lut.Selection is { } current && current.Id == _lutDraft.Id) _c.SetWorkingLut(current with { ForRecordings = _lutDraft.ForRecordings });
+        if (_c.Lut.Selection is { } current && current.Id == _lutDraft.Id)
+        {
+            if (App.Settings.LivePreview) _c.SetWorkingLut(current with { ForRecordings = _lutDraft.ForRecordings });
+            else StageLut();
+        }
         RefreshLut();
     }
 
@@ -199,8 +245,12 @@ public sealed partial class ColorStudioPage
     {
         if (_lutDraft is null) return;
         _lutDraft = _lutDraft with { Intensity = LutIntensity.Value / 100.0 };
-        // The LUT in use follows the slider; a draft only updates its preview and accuracy.
-        if (_c.Lut.Selection is { } current && current.Id == _lutDraft.Id) _c.SetWorkingLut(current with { Intensity = _lutDraft.Intensity });
+        // The LUT in use follows the slider (staged until Apply changes with live preview off); a draft only updates its preview and accuracy.
+        if (_c.Lut.Selection is { } current && current.Id == _lutDraft.Id)
+        {
+            if (App.Settings.LivePreview) _c.SetWorkingLut(current with { Intensity = _lutDraft.Intensity });
+            else StageLut();
+        }
         RefreshLut();
     }
 

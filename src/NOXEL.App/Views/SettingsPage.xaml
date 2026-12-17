@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ctl="using:Noxel.App.Controls"
-    Background="Transparent">
+    Background="Transparent" KeyboardAcceleratorPlacementMode="Hidden">
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFindAccelerator" />
     </Page.KeyboardAccelerators>
@@ -151,7 +151,7 @@
                 <TextBlock Text="Shortcuts" Style="{StaticResource SettingsGroupTitle}" />
                 <Border Style="{StaticResource SettingsGroupCard}">
                     <StackPanel>
-                        <ctl:SettingRow Title="Global shortcuts" Glyph="&#xE765;" Keywords="hotkeys keyboard keys bindings"
+                        <ctl:SettingRow Title="Global shortcuts" Glyph="&#xE765;" Keywords="hotkeys keyboard keys bindings keybinds shortcut ctrl alt" SearchContent="False"
                                         Description="Work from anywhere, including games. Select a box and press the keys; Backspace clears, Esc cancels. A key without Ctrl/Alt (like F6) is taken from every other app while NOXEL runs.">
                             <ToggleSwitch x:Name="HotkeysSwitch" Style="{StaticResource RowSwitch}" Toggled="OnHotkeysToggled" AutomationProperties.Name="Enable global shortcuts" />
                             <ctl:SettingRow.Below>

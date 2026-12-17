@@ -18,8 +18,9 @@ public sealed class HotkeyService
     private readonly NativeHost _host;
     private readonly SettingsStore _settings;
     private readonly PresetStore _presets;
-    private readonly Dictionary<int, Guid> _presetIds = new();
-    private bool _suspended;
+    // Read on the native host's thread when a key is pressed, rebuilt on the UI thread: swapped as a whole, never edited in place.
+    private IReadOnlyDictionary<int, Guid> _presetIds = new Dictionary<int, Guid>();
+    private volatile bool _suspended;
 
     public Dictionary<HotkeyAction, string?> Errors { get; } = new();
     public Dictionary<Guid, string?> PresetErrors { get; } = new();
@@ -38,7 +39,7 @@ public sealed class HotkeyService
         if (_suspended) return;
         if (id >= PresetIdBase)
         {
-            if (_presetIds.TryGetValue(id, out var pid)) PresetPressed?.Invoke(pid);
+            if (Volatile.Read(ref _presetIds).TryGetValue(id, out var pid)) PresetPressed?.Invoke(pid);
         }
         else if (Enum.IsDefined(typeof(HotkeyAction), id)) ActionPressed?.Invoke((HotkeyAction)id);
     }
@@ -60,7 +61,8 @@ public sealed class HotkeyService
         _host.UnregisterAllHotkeys();
         Errors.Clear();
         PresetErrors.Clear();
-        _presetIds.Clear();
+        var presetIds = new Dictionary<int, Guid>();
+        Volatile.Write(ref _presetIds, presetIds);
         var s = _settings.Current;
         if (!s.HotkeysEnabled || _suspended) { RegistrationChanged?.Invoke(); return; }
 
@@ -85,8 +87,9 @@ public sealed class HotkeyService
             int id = next++;
             var err = _host.RegisterHotkey(id, g);
             PresetErrors[p.Id] = err;
-            if (err is null) { _presetIds[id] = p.Id; used[g] = p.Name; }
+            if (err is null) { presetIds[id] = p.Id; used[g] = p.Name; }
         }
+        Volatile.Write(ref _presetIds, new Dictionary<int, Guid>(presetIds));
         RegistrationChanged?.Invoke();
     }
 

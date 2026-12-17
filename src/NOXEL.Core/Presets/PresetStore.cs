@@ -217,7 +217,10 @@ public sealed class PresetStore
         if (!existing.Contains(name)) return name;
         for (int i = 2; ; i++)
         {
-            var n = $"{name} ({i})";
+            // Keep the whole name within the name limit, so " (2)" never pushes it past what the editor accepts.
+            var suffix = $" ({i})";
+            var stem = name.Length + suffix.Length > PresetValidator.MaxName ? name[..Math.Max(1, PresetValidator.MaxName - suffix.Length)].TrimEnd() : name;
+            var n = stem + suffix;
             if (!existing.Contains(n)) return n;
         }
     }

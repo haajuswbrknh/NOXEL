@@ -22,6 +22,17 @@ public sealed partial class ColorStudioPage : Page
     private DispatcherQueueTimer? _throttle;
     private ColorSettings _pending = ColorSettings.Default;
     private bool _updating, _dirty;
+    /// <summary>The applied look that staged slider/curve edits started from; when it changes from outside, they're dropped.</summary>
+    private ColorSettings? _stagedFrom;
+
+    /// <summary>Anything waiting for "Apply changes" (live preview off).</summary>
+    private bool HasStaged => (_dirty && !EditsAreLive) || LutStaged;
+
+    /// <summary>
+    /// Edits to the look are applied and saved as they're made only with live preview on; otherwise they wait for
+    /// Apply changes. The effects switch is not an edit: it always acts at once (owner's rule, Dec 14).
+    /// </summary>
+    private bool EditsAreLive => App.Settings.LivePreview;
 
     private sealed class Row
     {
@@ -67,7 +78,8 @@ public sealed partial class ColorStudioPage : Page
             _c.NightWarmthChanged -= OnNightWarmthChanged;
             _c.PresetsChanged -= Refresh;
             if (CompareButton.IsChecked == true) _c.Compare(false);
-            Flush();
+            // Live preview off: edits that weren't applied stay staged (not applied) while away from the page.
+            if (EditsAreLive) Flush();
         };
     }
 
@@ -213,9 +225,13 @@ public sealed partial class ColorStudioPage : Page
         try
         {
             var caps = _c.ColorCaps;
-            var s = _c.WorkingColor;
+            // Staged edits survive a refresh (navigation, safety or preset list changes) as long as the applied look
+            // they started from is still the one in use. A look changed from outside (tray, hotkey, game profile) wins.
+            bool keep = !EditsAreLive && _dirty && ReferenceEquals(_stagedFrom, _c.WorkingColor);
+            var s = keep ? _pending : _c.WorkingColor;
             _pending = s;
-            _dirty = false;
+            _dirty = keep;
+            if (!keep) _stagedFrom = null;
             MasterSwitch.IsOn = _c.ColorEnabled;
             MasterSwitch.IsEnabled = _c.ColorBlockedReason is null;
             ToolTipService.SetToolTip(MasterSwitch, _c.ColorBlockedReason);
@@ -248,14 +264,49 @@ public sealed partial class ColorStudioPage : Page
             }
             LookName.Text = _c.ActivePresetLabel;
             LookSummary.Text = SummaryWithLut(s);
-            AppliedText.Text = _c.ColorEnabled ? "Applied to all displays" : _c.ColorBlockedReason is not null ? "Off: Gaming Safety Mode" : "Effects are off";
-            ApplyButton.Visibility = App.Settings.LivePreview && _c.ColorEnabled ? Visibility.Collapsed : Visibility.Visible;
-            ApplyButton.Content = _c.ColorEnabled ? "Apply changes" : "Apply look";
+            UpdateApplyState();
             var active = _c.ActivePreset;
             UpdatePresetButton.Visibility = active is { IsBuiltIn: false } && _c.ActivePresetModified ? Visibility.Visible : Visibility.Collapsed;
             UpdatePresetButton.Content = active is null ? "" : $"Update \"{active.Name}\"";
             BuildEngineList(caps);
             RetryButton.Visibility = caps.MatrixAvailable && caps.RampAvailable && caps.VibranceAvailable ? Visibility.Collapsed : Visibility.Visible;
+            RefreshCurves();
+        }
+        finally { _updating = false; }
+    }
+
+    /// <summary>The status line and Apply button, counting edits that wait for Apply changes.</summary>
+    private void UpdateApplyState()
+    {
+        AppliedText.Text = HasStaged ? "Changes not applied yet"
+            : _c.ColorEnabled ? "Applied to all displays" : _c.ColorBlockedReason is not null ? "Off: Gaming Safety Mode" : "Effects are off";
+        ApplyButton.Visibility = App.Settings.LivePreview && _c.ColorEnabled && !HasStaged ? Visibility.Collapsed : Visibility.Visible;
+        ApplyButton.Content = _c.ColorEnabled ? "Apply changes" : "Apply look";
+        DiscardButton.Visibility = HasStaged ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>An edit to the look (slider, curve, reset): shown and saved now with live preview, staged without it.</summary>
+    private void MarkEdited()
+    {
+        _dirty = true;
+        if (EditsAreLive) { ScheduleFlush(); return; }
+        _stagedFrom ??= _c.WorkingColor;
+        UpdateApplyState();
+    }
+
+    /// <summary>Puts the staged values back into the sliders and curves without applying anything.</summary>
+    private void ShowPending()
+    {
+        _updating = true;
+        try
+        {
+            foreach (var row in _rows.Values)
+            {
+                double v = Math.Clamp(Get(_pending, row.Control), row.Slider.Minimum, row.Slider.Maximum);
+                GlideTo(row.Slider, v);
+                row.Number.Value = v;
+            }
+            LookSummary.Text = SummaryWithLut(_pending);
             RefreshCurves();
         }
         finally { _updating = false; }
@@ -339,9 +390,8 @@ public sealed partial class ColorStudioPage : Page
         }
         finally { _updating = false; }
         _pending = With(_pending, row.Control, v);
-        _dirty = true;
         LookSummary.Text = SummaryWithLut(_pending);
-        if (App.Settings.LivePreview || !_c.ColorEnabled) ScheduleFlush();
+        MarkEdited();
     }
 
     private bool _askingSensitive;
@@ -389,6 +439,7 @@ public sealed partial class ColorStudioPage : Page
     {
         if (!_dirty) return;
         _dirty = false;
+        _stagedFrom = null;
         var r = _c.SetWorkingColor(_pending);
         if (r is { Success: false } && !_warned)
         {
@@ -454,8 +505,9 @@ public sealed partial class ColorStudioPage : Page
 
     private void OnCopyLook(object sender, RoutedEventArgs e)
     {
-        Flush();
-        var code = LookCode.Encode(_c.WorkingColor);
+        // Copies what the sliders show; with live preview off that doesn't apply the unapplied edits.
+        if (EditsAreLive) Flush();
+        var code = LookCode.Encode(_dirty ? _pending.Clamped() : _c.WorkingColor);
         var data = new global::Windows.ApplicationModel.DataTransfer.DataPackage();
         data.SetText(code);
         global::Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
@@ -465,8 +517,12 @@ public sealed partial class ColorStudioPage : Page
     private void OnMasterToggled(object sender, RoutedEventArgs e)
     {
         if (_updating) return;
-        Flush();
-        _c.SetColorEnabled(MasterSwitch.IsOn);
+        // Read the switch first: Flush() can refresh the page, which sets the switch back to the current state.
+        bool want = MasterSwitch.IsOn;
+        // The switch acts at once in one click. With live preview off it doesn't apply the waiting edits: turning
+        // effects on shows the last applied look, and the edits keep waiting for Apply changes.
+        if (EditsAreLive) Flush();
+        _c.SetColorEnabled(want);
     }
 
     private void OnLiveToggled(object sender, RoutedEventArgs e)
@@ -474,14 +530,35 @@ public sealed partial class ColorStudioPage : Page
         if (_updating) return;
         App.Settings.LivePreview = LiveSwitch.IsOn;
         _c.SaveSoon();
+        // Turning live preview on shows what was staged, instead of throwing it away.
+        if (LiveSwitch.IsOn && (_dirty || LutStaged)) ApplyStaged(fromApplyButton: false);
         Refresh();
     }
 
-    private void OnApply(object sender, RoutedEventArgs e)
+    private void OnApply(object sender, RoutedEventArgs e) => ApplyStaged(fromApplyButton: true);
+
+    /// <summary>
+    /// Carries out the waiting edits (sliders, curves, LUT). The Apply button also turns effects on while they're off
+    /// (it reads "Apply look" then); turning live preview on applies the edits and leaves the switch as it is.
+    /// </summary>
+    private void ApplyStaged(bool fromApplyButton)
     {
-        _dirty = true;
+        var (pending, dirty) = (_pending, _dirty);
+        ApplyLutStage();   // may refresh the page; the waiting edits are put back below
+        _pending = pending;
+        _dirty = dirty || fromApplyButton;
         Flush();
-        if (!_c.ColorEnabled) _c.SetColorEnabled(true);
+        if (fromApplyButton && !_c.ColorEnabled) _c.SetColorEnabled(true);
+        UpdateApplyState();
+    }
+
+    /// <summary>Drops everything staged and shows the applied look again.</summary>
+    private void OnDiscard(object sender, RoutedEventArgs e)
+    {
+        _dirty = false;
+        _stagedFrom = null;
+        DiscardLutStage();
+        Refresh();
     }
 
     private void OnCompare(object sender, RoutedEventArgs e)
@@ -494,13 +571,18 @@ public sealed partial class ColorStudioPage : Page
     private void OnResetAll(object sender, RoutedEventArgs e)
     {
         _pending = ColorSettings.Default;
-        _dirty = true;
-        Flush();
+        if (EditsAreLive) { _dirty = true; Flush(); return; }
+        ShowPending();   // live preview off: staged until Apply changes
+        MarkEdited();
     }
 
     private void OnRestore(object sender, RoutedEventArgs e)
     {
         CompareButton.IsChecked = false;
+        // An explicit "everything off": nothing staged is kept.
+        _dirty = false;
+        _stagedFrom = null;
+        DiscardLutStage();
         _c.SetColorEnabled(false);
         _c.Raise("Original colors restored", "All color effects are off.", NoticeKind.Success);
     }

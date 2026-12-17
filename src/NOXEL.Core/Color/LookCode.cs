@@ -101,7 +101,8 @@ public static class LookCode
             // Preset file / single preset / array of presets → reuse the preset importer's validation.
             if (root.ValueKind == JsonValueKind.Array || (root.ValueKind == JsonValueKind.Object && (Has(root, "presets") || Has(root, "color"))))
             {
-                var store = new PresetStore(Path.Combine(Path.GetTempPath(), $"noxel-look-{Guid.NewGuid():N}.json"));
+                var tempPath = Path.Combine(Path.GetTempPath(), $"noxel-look-{Guid.NewGuid():N}.json");
+                var store = new PresetStore(tempPath);
                 try
                 {
                     var (imported, skipped) = store.Import(text);
@@ -109,14 +110,14 @@ public static class LookCode
                     if (withColor is not null) return new(withColor.Color, withColor.Name, null);
                     return new(null, null, skipped.FirstOrDefault() ?? "That preset has no colour settings.");
                 }
-                finally { TryDelete(store); }
+                finally { TryDelete(tempPath); }
             }
 
             if (root.ValueKind == JsonValueKind.Object)
             {
                 var look = root.Deserialize<ColorSettings>(NoxelJson.Options);
                 if (look is null) return new(null, null, "Empty colour object.");
-                bool any = new[] { "vibrance", "saturation", "brightness", "contrast", "gamma", "temperature" }.Any(k => Has(root, k));
+                bool any = new[] { "vibrance", "saturation", "brightness", "contrast", "gamma", "temperature", "darkBoost", "highlights", "curves" }.Any(k => Has(root, k));
                 return any ? new(look.Clamped(), null, null) : new(null, null, "No colour values found in that JSON.");
             }
             return new(null, null, "Not a NOXEL look.");
@@ -130,11 +131,13 @@ public static class LookCode
     private static bool Has(JsonElement o, string name) =>
         o.EnumerateObject().Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    private static void TryDelete(PresetStore _)
+    /// <summary>Deletes only this decode's own temp file and its side files, never another NOXEL window's.</summary>
+    private static void TryDelete(string tempPath)
     {
         try
         {
-            foreach (var f in Directory.GetFiles(Path.GetTempPath(), "noxel-look-*.json*")) File.Delete(f);
+            var dir = Path.GetDirectoryName(tempPath)!;
+            foreach (var f in Directory.GetFiles(dir, Path.GetFileName(tempPath) + "*")) File.Delete(f);
         }
         catch { }
     }
