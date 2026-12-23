@@ -14,7 +14,21 @@ Switch resolution and refresh rate, toggle between native and stretched modes, a
 
 ## Screenshots
 
-The existing screenshots are from **v1.1.0** and do not show the v1.3.0 interface redesign. They are retained below as historical references, not as previews of the current release. Updated v1.3.0 screenshots will be added here.
+Screenshots from **NOXEL v1.3.0**:
+
+| Dashboard | Presets |
+|---|---|
+| ![NOXEL v1.3.0 dashboard](docs/screenshots/v1.3/dashboard.png) | ![NOXEL v1.3.0 presets](docs/screenshots/v1.3/presets.png) |
+
+| Game Profiles | Updates |
+|---|---|
+| ![NOXEL v1.3.0 Game Profiles](docs/screenshots/v1.3/game-profiles.png) | ![NOXEL v1.3.0 Updates](docs/screenshots/v1.3/updates.png) |
+
+| Settings and appearance | Compact view |
+|---|---|
+| ![NOXEL v1.3.0 appearance settings](docs/screenshots/v1.3/settings.png) | ![NOXEL v1.3.0 compact view](docs/screenshots/v1.3/compact-view.png) |
+
+Older v1.1.0 screenshots are retained below for historical reference.
 
 <details>
 <summary>Historical screenshots — v1.1.0</summary>
