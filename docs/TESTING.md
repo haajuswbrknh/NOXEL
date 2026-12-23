@@ -1,4 +1,4 @@
-# Test report — NOXEL 1.0.0
+# Test report — cumulative validation (latest release: NOXEL 1.3.0)
 
 Development PC: Windows 11 Home 23H2 (22631), NVIDIA GeForce RTX 4060 Ti (driver 32.0.16.1088) + AMD Radeon iGPU
 (no display attached to it), two monitors on the NVIDIA GPU: ES-G25X1 Pro (DisplayPort, primary, 1440×1080 @ 320 Hz,
