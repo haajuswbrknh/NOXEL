@@ -1,0 +1,62 @@
+<Page
+    x:Class="Noxel.App.Views.UpdatesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ctl="using:Noxel.App.Controls"
+    Background="Transparent">
+    <!-- Updates (own page since Dec 2026; it used to be a group inside Settings). -->
+    <Grid>
+        <ScrollView x:Name="PageScroll">
+            <StackPanel x:Name="PagePanel" Padding="32,12,32,32" Spacing="24" MaxWidth="1100">
+                <StackPanel>
+                    <TextBlock Text="Updates" x:Name="PageHeading" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Which version you have, what's new, and how NOXEL keeps itself up to date." Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+                <Border Style="{StaticResource SettingsGroupCard}">
+                    <StackPanel>
+                        <ctl:SettingRow Title="When a new version is published" Glyph="&#xE895;" Keywords="update automatic download notify"
+                                        Description="Updates come only from github.com/reprinted/NOXEL-Releases over HTTPS, and are installed only after the size, SHA-256 checksum and version match.">
+                            <ComboBox x:Name="UpdateModeBox" Width="300" SelectionChanged="OnUpdateModeChanged" AutomationProperties.Name="When a new version is published">
+                                <x:String>Notify me (recommended)</x:String>
+                                <x:String>Download automatically, ask before installing</x:String>
+                                <x:String>Only when I check</x:String>
+                            </ComboBox>
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Title="Version" Glyph="&#xE946;" Keywords="update check release notes install download version"
+                                        Description="Checks happen shortly after start and once a day; nothing runs in between. Never installed during a display Keep/Revert confirmation.">
+                            <Button x:Name="UpdCheck" Content="Check for updates" Click="OnUpdateCheck" />
+                            <ctl:SettingRow.Below>
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnSpacing="16" RowSpacing="4">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                        <TextBlock Text="Installed" Style="{StaticResource MutedText}" />
+                                        <TextBlock x:Name="UpdCurrent" Grid.Column="1" Style="{StaticResource BodyText}" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Row="1" Text="Latest" Style="{StaticResource MutedText}" />
+                                        <TextBlock x:Name="UpdLatest" Grid.Row="1" Grid.Column="1" Style="{StaticResource BodyText}" />
+                                        <TextBlock Grid.Row="2" Text="Last checked" Style="{StaticResource MutedText}" />
+                                        <TextBlock x:Name="UpdChecked" Grid.Row="2" Grid.Column="1" Style="{StaticResource BodyText}" />
+                                    </Grid>
+                                    <TextBlock x:Name="UpdStatus" Style="{StaticResource MutedText}" />
+                                    <StackPanel x:Name="UpdProgressPanel" Spacing="6" Visibility="Collapsed">
+                                        <TextBlock x:Name="UpdFile" Style="{StaticResource BodyText}" FontWeight="Medium" />
+                                        <ProgressBar x:Name="UpdBar" Maximum="100" CornerRadius="2" MinHeight="4" />
+                                        <Grid>
+                                            <TextBlock x:Name="UpdProgressText" Style="{StaticResource FaintText}" VerticalAlignment="Center" />
+                                            <Button x:Name="UpdCancel" Content="Cancel" HorizontalAlignment="Right" Click="OnUpdateCancel" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button x:Name="UpdNotes" Content="View release notes" Click="OnUpdateNotes" />
+                                        <Button x:Name="UpdDownload" Content="Download update" Click="OnUpdateDownload" />
+                                        <Button x:Name="UpdInstall" Content="Install update" Style="{StaticResource NoxelPrimaryButton}" Click="OnUpdateInstall" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </ctl:SettingRow.Below>
+                        </ctl:SettingRow>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollView>
+    </Grid>
+</Page>
