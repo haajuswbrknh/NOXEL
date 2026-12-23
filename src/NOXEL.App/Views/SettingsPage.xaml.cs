@@ -35,7 +35,6 @@ public sealed partial class SettingsPage : Page
         BuildHotkeyRows();
         Loaded += (_, _) =>
         {
-            _c.Updates.Changed += RefreshUpdates;
             _c.Hotkeys.RegistrationChanged += RefreshHotkeyErrors;
             _c.MonitorsChanged += RefreshDisplay;
             ConfigHistory.Shared.Changed += OnHistoryChanged;
@@ -45,7 +44,6 @@ public sealed partial class SettingsPage : Page
         };
         Unloaded += (_, _) =>
         {
-            _c.Updates.Changed -= RefreshUpdates;
             _c.Hotkeys.RegistrationChanged -= RefreshHotkeyErrors;
             _c.MonitorsChanged -= RefreshDisplay;
             ConfigHistory.Shared.Changed -= OnHistoryChanged;
@@ -64,7 +62,10 @@ public sealed partial class SettingsPage : Page
             GlassSlider.Value = S.GlassIntensity;
             MaterialBox.SelectedIndex = S.WindowMaterial == WindowMaterial.Translucent ? 1 : 0;
             AnimationsSwitch.IsOn = S.AnimationsEnabled;
-            CommunityCardSwitch.IsOn = !S.CommunityCardDismissed;
+            BackdropBox.SelectedIndex = Math.Max(0, Array.IndexOf(Noxel.Core.Settings.AppSettings.Backdrops, S.Backdrop));
+            BackdropImageOpacitySlider.Value = Math.Round(S.BackdropImageOpacity * 100);
+            RefreshBackdropImage();
+            CommunityCardSwitch.IsOn = S.CommunityCardVisible(UpdateService.CurrentVersion().ToString());
             TelegramRow.Icon ??= CommunityLink.Icon(18);
             MotionBlurSwitch.IsOn = S.MotionBlur;
             SmoothScrollSwitch.IsOn = S.SmoothScrolling;
@@ -98,8 +99,6 @@ public sealed partial class SettingsPage : Page
             ConfirmSlider.Value = S.ConfirmSeconds;
             ShowConfirmSeconds(S.ConfirmSeconds);
             LoggingSwitch.IsOn = S.DiagnosticLogging;
-            UpdateModeBox.SelectedIndex = (int)S.UpdateMode;
-            RefreshUpdates();
 
             var asm = Assembly.GetExecutingAssembly();
             var info = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
@@ -153,6 +152,108 @@ public sealed partial class SettingsPage : Page
     private void OnHexKey(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == global::Windows.System.VirtualKey.Enter) { OnHexApply(sender, e); e.Handled = true; }
+    }
+
+    private void OnBackdropChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_updating || BackdropBox.SelectedIndex < 0) return;
+        var chosen = Noxel.Core.Settings.AppSettings.Backdrops[BackdropBox.SelectedIndex];
+        if (chosen == "Custom" && S.BackdropImage is null)
+        {
+            // Nothing chosen yet: open the file picker; the background switches once a file is picked.
+            _updating = true;
+            BackdropBox.SelectedIndex = Math.Max(0, Array.IndexOf(Noxel.Core.Settings.AppSettings.Backdrops, S.Backdrop));
+            _updating = false;
+            OnBackdropImagePick(sender, new RoutedEventArgs());
+            return;
+        }
+        S.Backdrop = chosen;
+        App.Main?.ApplyBackdrop();
+        Save();
+    }
+
+
+    // ------------------------------------------------------------ your own background
+
+    private const long MaxBackdropBytes = 40L * 1024 * 1024;
+
+    private void RefreshBackdropImage()
+    {
+        bool has = S.BackdropImage is { } p && File.Exists(p);
+        BackdropImageName.Text = has ? "Using " + Path.GetFileName(S.BackdropImage) : "No file chosen yet.";
+        BackdropImageRemove.IsEnabled = has;
+        BackdropImageOpacitySlider.IsEnabled = has;
+    }
+
+    private async void OnBackdropImagePick(object sender, RoutedEventArgs e)
+    {
+        var picker = new global::Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = global::Windows.Storage.Pickers.PickerLocationId.PicturesLibrary };
+        foreach (var t in Noxel.Core.Settings.AppSettings.BackdropImageTypes) picker.FileTypeFilter.Add(t);
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowHelper.Hwnd(App.Main!));
+        var file = await picker.PickSingleFileAsync();
+        if (file is null) return;
+        try
+        {
+            var info = new FileInfo(file.Path);
+            if (info.Length > MaxBackdropBytes)
+            {
+                _c.Raise("That file is too big", "Pick a GIF or picture under 40 MB.", NoticeKind.Warning);
+                return;
+            }
+            // Keep NOXEL's own copy, so moving or deleting the original doesn't break the background. One copy at a time.
+            Directory.CreateDirectory(AppPaths.Backgrounds);
+            var ext = Path.GetExtension(file.Path).ToLowerInvariant();
+            var dest = Path.Combine(AppPaths.Backgrounds, "background-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss") + ext);
+            await Task.Run(() => File.Copy(file.Path, dest, overwrite: true));
+            var old = S.BackdropImage;
+            S.BackdropImage = dest;
+            S.Backdrop = "Custom";
+            _updating = true;
+            BackdropBox.SelectedIndex = Array.IndexOf(Noxel.Core.Settings.AppSettings.Backdrops, "Custom");
+            _updating = false;
+            DeleteOldBackdrop(old, dest);
+            App.Main?.ApplyBackdrop();
+            Save();
+            RefreshBackdropImage();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Background picture: {ex.Message}");
+            _c.Raise("Couldn't use that file", "NOXEL couldn't copy it. Try another file.", NoticeKind.Error);
+        }
+    }
+
+    private static void DeleteOldBackdrop(string? old, string? keep)
+    {
+        if (old is null || old == keep) return;
+        try
+        {
+            // Only ever NOXEL's own copies.
+            if (Path.GetDirectoryName(Path.GetFullPath(old)) == Path.GetFullPath(AppPaths.Backgrounds) && File.Exists(old)) File.Delete(old);
+        }
+        catch { /* best effort */ }
+    }
+
+    private void OnBackdropImageOpacityChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_updating) return;
+        S.BackdropImageOpacity = Math.Round(e.NewValue) / 100.0;
+        App.Main?.ApplyBackdrop();
+        Save();
+    }
+
+    private void OnBackdropImageRemove(object sender, RoutedEventArgs e)
+    {
+        var old = S.BackdropImage;
+        S.BackdropImage = null;
+        if (S.Backdrop == "Custom") S.Backdrop = "Classic";
+        _updating = true;
+        BackdropBox.SelectedIndex = Math.Max(0, Array.IndexOf(Noxel.Core.Settings.AppSettings.Backdrops, S.Backdrop));
+        _updating = false;
+        DeleteOldBackdrop(old, null);
+        App.Main?.ApplyBackdrop();
+        Save();
+        RefreshBackdropImage();
     }
 
     private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
@@ -390,49 +491,6 @@ public sealed partial class SettingsPage : Page
         _c.Raise("Built-in presets restored", "Favorites and shortcuts of built-in presets were reset and the Custom slot was cleared.", NoticeKind.Success);
     }
 
-    // ------------------------------------------------------------ updates
-
-    private void RefreshUpdates()
-    {
-        var u = _c.Updates;
-        UpdCurrent.Text = $"v{u.Current} · {(u.Kind == InstallKind.Installed ? "installed copy" : "portable NOXEL.exe")}";
-        UpdLatest.Text = u.Latest is { } r ? $"v{r.Version}" + (r.PublishedAt is { } p ? $" · {p.LocalDateTime:d MMM yyyy}" : "")
-            : S.LatestKnownVersion is { } k ? $"v{k}" : "Not checked yet";
-        UpdChecked.Text = S.LastUpdateCheck is { } t ? t.LocalDateTime.ToString("g") : "Never";
-        UpdStatus.Text = u.Checking ? "Checking GitHub…"
-            : u.Stage is DownloadStage.Downloading or DownloadStage.Verifying or DownloadStage.Ready or DownloadStage.Failed ? u.StageMessage
-            : u.LastResult?.Message ?? "";
-        bool available = u.LastResult?.Status == Noxel.Core.Updates.UpdateCheckStatus.UpdateAvailable;
-        UpdCheck.IsEnabled = !u.Checking && u.Stage != DownloadStage.Downloading;
-        UpdNotes.IsEnabled = u.Latest is not null;
-        UpdDownload.IsEnabled = available && u.Stage is DownloadStage.None or DownloadStage.Failed;
-        UpdInstall.IsEnabled = u.Stage == DownloadStage.Ready;
-        bool busy = u.Stage is DownloadStage.Downloading or DownloadStage.Verifying;
-        UpdProgressPanel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        if (busy)
-        {
-            UpdFile.Text = u.AssetName;
-            double pct = u.Total > 0 ? u.Received * 100.0 / u.Total : 0;
-            UpdBar.Value = pct;
-            UpdBar.IsIndeterminate = u.Stage == DownloadStage.Verifying;
-            UpdProgressText.Text = u.Stage == DownloadStage.Verifying ? "Verifying SHA-256…"
-                : $"{u.Received / 1048576.0:0.0} MB of {u.Total / 1048576.0:0.0} MB · {pct:0}% · {u.BytesPerSecond / 1048576.0:0.0} MB/s";
-            UpdCancel.IsEnabled = u.Stage == DownloadStage.Downloading;
-        }
-    }
-
-    private void OnUpdateModeChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_updating || UpdateModeBox.SelectedIndex < 0) return;
-        S.UpdateMode = (UpdateMode)UpdateModeBox.SelectedIndex;
-        Save();
-    }
-
-    private async void OnUpdateCheck(object sender, RoutedEventArgs e) => await _c.Updates.CheckAsync(manual: true);
-    private async void OnUpdateNotes(object sender, RoutedEventArgs e) => await App.Current.ShowReleaseNotesAsync();
-    private async void OnUpdateDownload(object sender, RoutedEventArgs e) => await _c.Updates.DownloadAsync();
-    private void OnUpdateCancel(object sender, RoutedEventArgs e) => _c.Updates.CancelDownload();
-    private async void OnUpdateInstall(object sender, RoutedEventArgs e) => await App.Current.ConfirmInstallUpdateAsync();
 
     // ------------------------------------------------------------ diagnostics
 
@@ -458,8 +516,10 @@ public sealed partial class SettingsPage : Page
     private void OnCommunityCardToggled(object sender, RoutedEventArgs e)
     {
         if (_updating) return;
-        S.CommunityCardDismissed = !CommunityCardSwitch.IsOn;
+        // Off: hidden until the next update (as when the card's own close button is used). On: shows now.
+        S.CommunityCardDismissedVersion = CommunityCardSwitch.IsOn ? null : UpdateService.CurrentVersion().ToString();
         Save();
+        App.Main?.RefreshSidebar();
     }
 
     private async void OnOpenSource(object sender, RoutedEventArgs e) =>
@@ -486,5 +546,24 @@ public sealed partial class SettingsPage : Page
     {
         Log.DeleteAll();
         _c.Raise("Diagnostics", "Logs deleted.", NoticeKind.Success);
+    }
+
+    /// <summary>Scrolls a settings group into view by its title (the sidebar's Updates item).</summary>
+    public void ShowSection(string title)
+    {
+        var heading = FindHeading(this, title);
+        heading?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, VerticalOffset = -16, AnimationDesired = Animations.Motion.Enabled });
+    }
+
+    private static TextBlock? FindHeading(DependencyObject root, string title)
+    {
+        int n = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < n; i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is TextBlock t && t.Text == title && t.Style == (Style)Application.Current.Resources["SettingsGroupTitle"]) return t;
+            if (FindHeading(child, title) is { } found) return found;
+        }
+        return null;
     }
 }

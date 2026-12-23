@@ -12,9 +12,32 @@ using Windows.Storage.Pickers;
 
 namespace Noxel.App.Views;
 
-/// <summary>Presets page: game profiles and the desktop shortcut for a preset.</summary>
-public sealed partial class PresetsPage
+/// <summary>
+/// Game profiles: when a game comes to the front, NOXEL turns on the preset picked for it. Its own sidebar page since
+/// Dec 2026 (it was a card on Presets).
+/// </summary>
+public sealed partial class GamesPage : Page
 {
+    private readonly NoxelController _c = App.Controller!;
+
+    public GamesPage()
+    {
+        InitializeComponent();
+        NavigationCacheMode = Microsoft.UI.Xaml.Navigation.NavigationCacheMode.Enabled;
+        SmoothScroll.Attach(PageScroll);
+        Loaded += (_, _) =>
+        {
+            _c.GameChanged += OnGameChanged;
+            _c.PresetsChanged += OnGameChanged;   // a renamed or deleted preset shows in the rows' pickers
+            RefreshGames();
+        };
+        Unloaded += (_, _) =>
+        {
+            _c.GameChanged -= OnGameChanged;
+            _c.PresetsChanged -= OnGameChanged;
+        };
+    }
+
     private bool _gamesUpdating, _gamesRowEdit;
 
     /// <summary>
@@ -68,10 +91,18 @@ public sealed partial class PresetsPage
     {
         var grid = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 8, 8, 8), CornerRadius = new CornerRadius(8),
             Background = (Brush)Application.Current.Resources.ThemeDictionariesLookup("NoxelGlassFillSubtle") };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        // The game's own icon from its .exe on this PC (no logos ship with NOXEL); a controller glyph until then.
+        var iconHost = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(9), VerticalAlignment = VerticalAlignment.Center,
+            Background = (Brush)Application.Current.Resources.ThemeDictionariesLookup("NoxelAccentSoft"),
+            Child = new FontIcon { Glyph = "\uE7FC", FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+        grid.Children.Add(iconHost);
+        _ = LoadGameIconAsync(profile, iconHost);
 
         var names = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         var nameBox = new TextBox { Text = profile.Name, MaxLength = 64, MinWidth = 120 };
@@ -86,6 +117,7 @@ public sealed partial class PresetsPage
         names.Children.Add(nameBox);
         names.Children.Add(new TextBlock { Text = profile.Process + ".exe", Style = (Style)Application.Current.Resources["FaintText"],
             FontFamily = (FontFamily)Application.Current.Resources["NoxelMono"], TextTrimming = TextTrimming.CharacterEllipsis });
+        Grid.SetColumn(names, 1);
         grid.Children.Add(names);
 
         var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, PlaceholderText = "Choose a preset" };
@@ -98,7 +130,7 @@ public sealed partial class PresetsPage
             profile.PresetId = presets[box.SelectedIndex].Id;
             SaveRowEdit();
         };
-        Grid.SetColumn(box, 1);
+        Grid.SetColumn(box, 2);
         grid.Children.Add(box);
 
         var on = new ToggleSwitch { IsOn = profile.Enabled, OnContent = "", OffContent = "", MinWidth = 0, Width = 44, VerticalAlignment = VerticalAlignment.Center };
@@ -110,7 +142,7 @@ public sealed partial class PresetsPage
             profile.Enabled = on.IsOn;
             SaveRowEdit();
         };
-        Grid.SetColumn(on, 2);
+        Grid.SetColumn(on, 3);
         grid.Children.Add(on);
 
         var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(8), VerticalAlignment = VerticalAlignment.Center,
@@ -123,7 +155,7 @@ public sealed partial class PresetsPage
             _c.SaveGameProfiles();
             RefreshGames();
         };
-        Grid.SetColumn(remove, 3);
+        Grid.SetColumn(remove, 4);
         grid.Children.Add(remove);
         return grid;
     }
@@ -156,7 +188,7 @@ public sealed partial class PresetsPage
         foreach (var (process, title) in apps.Take(30))
         {
             var item = new MenuFlyoutItem { Text = $"{title}  ({process}.exe)" };
-            item.Click += (_, _) => AddGame(process, title);
+            item.Click += (_, _) => AddGame(process, title, ProcessImage.FindExe(process));
             AddGameMenu.Items.Add(item);
         }
     }
@@ -168,10 +200,10 @@ public sealed partial class PresetsPage
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowHelper.Hwnd(App.Main!));
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
-        AddGame(file.Path, null);
+        AddGame(file.Path, null, file.Path);
     }
 
-    private void AddGame(string exeOrProcess, string? title)
+    private void AddGame(string exeOrProcess, string? title, string? exePath = null)
     {
         var process = GameProcess.Normalize(exeOrProcess);
         if (process.Length == 0) return;
@@ -182,17 +214,22 @@ public sealed partial class PresetsPage
         var preset = _c.ActivePreset ?? _c.Presets.Find(BuiltInPresets.CompetitiveId) ?? _c.Presets.All.FirstOrDefault();
         if (preset is null) { _c.Raise("Game profiles", "Make a preset first, then add your game.", NoticeKind.Warning); return; }
         var name = title is { Length: > 0 and <= 40 } ? title : GameProcess.FriendlyName(process);
-        _c.Games.Profiles.Add(new GameProfile { Process = process, Name = name, PresetId = preset.Id });
+        if (exePath is not null && GameProcess.Normalize(exePath) != process) exePath = null;
+        _c.Games.Profiles.Add(new GameProfile { Process = process, Name = name, PresetId = preset.Id, ExePath = exePath });
         _c.SaveGameProfiles();
         RefreshGames();
         _c.Raise(name, $"Added. When {name} comes to the front, \"{preset.Name}\" turns on. You can pick another preset here.", NoticeKind.Success);
     }
 
-    private void OnDesktopShortcut(object sender, RoutedEventArgs e)
+    private static async Task LoadGameIconAsync(GameProfile profile, Border host)
     {
-        if (_sel is null) return;
-        if (EditorDirty && !SaveEditor(quiet: true)) return;   // the shortcut is named after the preset as shown
-        var err = _c.CreatePresetShortcut(_sel);
-        _c.Raise(_sel.Name, err ?? $"A \"NOXEL - {_sel.Name}\" shortcut is on your desktop. Opening it applies this preset.", err is null ? NoticeKind.Success : NoticeKind.Error);
+        // Profiles from before icons existed have no path: pick it up the next time the game is running here.
+        if (profile.ExePath is null && ProcessImage.FindExe(profile.Process) is { } found && GameProcess.Normalize(found) == profile.Process)
+            profile.ExePath = found;
+        var icon = await ProcessImage.IconAsync(profile.ExePath);
+        if (icon is null) return;
+        host.Background = null;
+        host.Child = new Image { Source = icon, Width = 32, Height = 32, Stretch = Stretch.Uniform };
     }
+
 }

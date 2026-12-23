@@ -805,6 +805,16 @@ public sealed partial class NoxelController
         return outcome;
     }
 
+    /// <summary>Turns a display, with the keep-or-go-back countdown.</summary>
+    public async Task<DisplayOutcome> ApplyOrientationAsync(MonitorInfo m, DisplayOrientation orientation)
+    {
+        var outcome = await Changes.ApplyOrientationAsync(m, orientation);
+        RefreshMonitors();
+        if (outcome.Kept && Settings.ColorEnabled) Color.Reapply();
+        Raise(m.FriendlyName, outcome.Message, outcome.Kept ? NoticeKind.Success : outcome.Applied ? NoticeKind.Info : NoticeKind.Warning, quietWhenHidden: outcome.Kept);
+        return outcome;
+    }
+
     public async Task ToggleNativeStretchedAsync(bool fromHotkey = false)
     {
         var m = ToggleMonitor;

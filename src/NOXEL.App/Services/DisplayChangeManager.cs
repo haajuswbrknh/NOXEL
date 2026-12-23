@@ -212,6 +212,55 @@ public sealed class DisplayChangeManager
             : new(false, false, decision == ChangeDecision.Timeout ? "No confirmation, so the previous display mode was restored." : "Reverted to the previous display mode.");
     }
 
+    /// <summary>
+    /// Turns a display (landscape, portrait, flipped), always with the "Keep these display settings?" countdown: if
+    /// nobody confirms, the previous orientation comes back, so a turned screen can never leave anyone stuck.
+    /// </summary>
+    public async Task<DisplayOutcome> ApplyOrientationAsync(MonitorInfo m, DisplayOrientation orientation)
+    {
+        if (!m.IsActive || string.IsNullOrEmpty(m.DeviceName))
+            return new(false, false, $"{m.FriendlyName} isn't part of the desktop. Enable it in Windows display settings first.");
+        if (Pending is not null) await ResolveAsync(ChangeDecision.Revert);
+        var prev = _display.GetCurrentDevMode(m.DeviceName);
+        if (prev is null) return new(false, false, "The monitor is no longer available.");
+        if (prev.Value.dmDisplayOrientation == (uint)orientation) return new(true, true, $"{m.FriendlyName} is already {OrientationText(orientation)}.");
+        var oldMode = new DisplayMode((int)prev.Value.dmPelsWidth, (int)prev.Value.dmPelsHeight, (int)prev.Value.dmDisplayFrequency);
+
+        try { JsonFile.Save(JournalPath, new DisplayJournal { DeviceName = m.DeviceName, MonitorId = m.StableId }); }
+        catch (Exception ex) { Log.Error("Display journal", ex); }
+        try { File.Delete(WatchdogRevertedPath); } catch { }
+        StartWatchdog(Math.Clamp(_settings.Current.ConfirmSeconds, 5, 60) + WatchdogGraceSeconds);
+
+        var applied = _display.SetOrientation(m.DeviceName, orientation, persist: false);
+        if (!applied.Success)
+        {
+            if (applied.Actual is not null) _display.Restore(m.DeviceName, prev.Value);
+            DeleteJournal();
+            return new(false, false, applied.Message);
+        }
+        var pending = new PendingDisplayChange
+        {
+            Monitor = m, NewMode = applied.Actual ?? oldMode, OldMode = oldMode, Previous = prev.Value, Scaling = GpuScaling.DontChange,
+            SecondsLeft = Math.Clamp(_settings.Current.ConfirmSeconds, 5, 60),
+            Note = $"Turned to {OrientationText(orientation)}.",
+        };
+        Pending = pending;
+        StartTimer();
+        PendingStarted?.Invoke(pending);
+        var decision = await pending.Decision.Task;
+        return decision == ChangeDecision.Keep
+            ? new(true, true, $"{m.FriendlyName} is now {OrientationText(orientation)}.")
+            : new(false, false, decision == ChangeDecision.Timeout ? "No confirmation, so the previous orientation was restored." : "The previous orientation is back.");
+    }
+
+    public static string OrientationText(DisplayOrientation o) => o switch
+    {
+        DisplayOrientation.Portrait => "portrait",
+        DisplayOrientation.LandscapeFlipped => "landscape (flipped)",
+        DisplayOrientation.PortraitFlipped => "portrait (flipped)",
+        _ => "landscape",
+    };
+
     /// <summary>Completes the pending change. Keep persists it; Revert/Timeout restore the captured mode.</summary>
     /// <param name="closePrompt">False only on exit: the window is going away and the restore must run before this returns.</param>
     /// <param name="expected">When given, only that change is resolved; if another one is pending by now, nothing happens.</param>

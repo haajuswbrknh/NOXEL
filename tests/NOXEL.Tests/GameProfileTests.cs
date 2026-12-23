@@ -191,3 +191,51 @@ public class GameProfileTests
         Assert.True(back.Hotkeys[HotkeyAction.PreviousPreset].Enabled);
     }
 }
+
+public class RebuildSettingsTests
+{
+    [Fact]
+    public void Exe_path_must_match_the_process()
+    {
+        var s = new Noxel.Core.Games.GameProfileSettings
+        {
+            Profiles =
+            {
+                new Noxel.Core.Games.GameProfile { Process = "game", PresetId = Guid.NewGuid(), ExePath = @"C:\Games\Game.exe" },
+                new Noxel.Core.Games.GameProfile { Process = "other", PresetId = Guid.NewGuid(), ExePath = @"C:\Games\Game.exe" },
+                new Noxel.Core.Games.GameProfile { Process = "third", PresetId = Guid.NewGuid(), ExePath = @"C:\Games\third.txt" },
+            },
+        }.Sanitized();
+        Assert.Equal(@"C:\Games\Game.exe", s.Profiles[0].ExePath);
+        Assert.Null(s.Profiles[1].ExePath);
+        Assert.Null(s.Profiles[2].ExePath);
+    }
+
+    [Fact]
+    public void Telegram_card_returns_after_an_update()
+    {
+        var s = new Noxel.Core.Settings.AppSettings();
+        Assert.True(s.CommunityCardVisible("1.2.0"));
+        s.CommunityCardDismissedVersion = "1.2.0";
+        Assert.False(s.CommunityCardVisible("1.2.0"));
+        Assert.True(s.CommunityCardVisible("1.3.0"));
+    }
+
+    [Fact]
+    public void Seen_badges_are_cleaned()
+    {
+        var s = new Noxel.Core.Settings.AppSettings { SeenNewBadges = new() { "preview-picture", "preview-picture", "", new string('x', 80) } };
+        s.Sanitized();
+        Assert.Equal(new[] { "preview-picture" }, s.SeenNewBadges);
+    }
+
+    [Fact]
+    public void Unknown_or_removed_backdrop_falls_back_to_classic()
+    {
+        var s = new Noxel.Core.Settings.AppSettings { Backdrop = "Lava" }.Sanitized();
+        Assert.Equal("Classic", s.Backdrop);
+        // The liquid themes were removed (Dec 22, 2026): a saved one goes back to Classic.
+        var t = new Noxel.Core.Settings.AppSettings { Backdrop = "Aurora" }.Sanitized();
+        Assert.Equal("Classic", t.Backdrop);
+    }
+}

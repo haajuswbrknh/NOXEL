@@ -25,6 +25,8 @@ public static class AppPaths
     public static string Backups => Path.Combine(Root, "backups");
     /// <summary>Imported .cube LUTs, each named by the hash of its content.</summary>
     public static string Luts => Path.Combine(Root, "luts");
+    /// <summary>The user's own window background (a copy of the picture or GIF they chose).</summary>
+    public static string Backgrounds => Path.Combine(Root, "backgrounds");
     /// <summary>Present while NOXEL runs; left behind by a crash (see SessionGuard).</summary>
     public static string SessionMarker => Path.Combine(Root, "session.json");
 

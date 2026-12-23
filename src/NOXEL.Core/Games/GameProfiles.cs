@@ -13,6 +13,11 @@ public sealed class GameProfile
     public string Name { get; set; } = "";
     public Guid PresetId { get; set; }
     public bool Enabled { get; set; } = true;
+    /// <summary>
+    /// Full path of the game's .exe when NOXEL knows it (added by browsing, or read from the running program's image name).
+    /// Only used to show the game's own icon; matching is by <see cref="Process"/>.
+    /// </summary>
+    public string? ExePath { get; set; }
 }
 
 /// <summary>
@@ -40,6 +45,9 @@ public sealed class GameProfileSettings
             if (p.Id == Guid.Empty) p.Id = Guid.NewGuid();
             p.Name = string.IsNullOrWhiteSpace(p.Name) ? GameProcess.FriendlyName(p.Process) : p.Name.Trim();
             if (p.Name.Length > 64) p.Name = p.Name[..64];
+            if (p.ExePath is { } path && (path.Length > 520 || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                                          || GameProcess.Normalize(path) != p.Process))
+                p.ExePath = null;
             clean.Add(p);
             if (clean.Count == MaxProfiles) break;
         }

@@ -201,12 +201,39 @@ public sealed class DisplayService
             : DisplayChangeResult.Fail($"Windows applied the mode but saved {saved?.ToString() ?? "nothing"}.");
     }
 
+    /// <summary>
+    /// Turns a display (Windows Settings' "Display orientation"): landscape, portrait, or either one flipped. Width and
+    /// height swap when it goes between landscape and portrait. Validated first; not saved unless <paramref name="persist"/>.
+    /// </summary>
+    public DisplayChangeResult SetOrientation(string deviceName, DisplayOrientation orientation, bool persist)
+    {
+        if (string.IsNullOrEmpty(deviceName)) return DisplayChangeResult.Fail("This monitor isn't part of the desktop.");
+        var dm = DEVMODE.Create();
+        if (!User32.EnumDisplaySettingsEx(deviceName, ENUM_CURRENT_SETTINGS, ref dm, 0))
+            return DisplayChangeResult.Fail("The monitor is no longer available. It may have been disconnected.");
+        bool wasTall = dm.dmDisplayOrientation % 2 == 1, tall = (uint)orientation % 2 == 1;
+        if (wasTall != tall) (dm.dmPelsWidth, dm.dmPelsHeight) = (dm.dmPelsHeight, dm.dmPelsWidth);
+        dm.dmDisplayOrientation = (uint)orientation;
+        dm.dmFields = DM_DISPLAYORIENTATION | DM_PELSWIDTH | DM_PELSHEIGHT;
+        int test = User32.ChangeDisplaySettingsEx(deviceName, ref dm, IntPtr.Zero, CDS_TEST, IntPtr.Zero);
+        if (test != DISP_CHANGE_SUCCESSFUL) return DisplayChangeResult.Fail(Describe(test));
+        int r = User32.ChangeDisplaySettingsEx(deviceName, ref dm, IntPtr.Zero, persist ? CDS_UPDATEREGISTRY : 0, IntPtr.Zero);
+        Log.Info($"Orientation {deviceName} -> {orientation} persist={persist} -> {r}");
+        if (r != DISP_CHANGE_SUCCESSFUL) return DisplayChangeResult.Fail(Describe(r));
+        var now = GetCurrentDevMode(deviceName);
+        if (now is not { } n) return DisplayChangeResult.Fail("Windows turned the display but the new setting couldn't be read back.");
+        var actual = new DisplayMode((int)n.dmPelsWidth, (int)n.dmPelsHeight, (int)n.dmDisplayFrequency);
+        return n.dmDisplayOrientation == (uint)orientation
+            ? DisplayChangeResult.Ok(actual)
+            : new DisplayChangeResult(false, "Windows didn't turn the display.", actual);
+    }
+
     /// <summary>Applies an exact previously captured DEVMODE (used for rollback).</summary>
     public DisplayChangeResult Restore(string deviceName, DEVMODE previous)
     {
         var dm = previous;
         dm.dmSize = (ushort)Marshal.SizeOf<DEVMODE>();
-        dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYFIXEDOUTPUT;
+        dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYFIXEDOUTPUT | DM_DISPLAYORIENTATION;
         int r = User32.ChangeDisplaySettingsEx(deviceName, ref dm, IntPtr.Zero, 0, IntPtr.Zero);
         if (r != DISP_CHANGE_SUCCESSFUL)
         {
@@ -242,7 +269,8 @@ public sealed class DisplayService
         dm.dmPelsWidth = (uint)mode.Width;
         dm.dmPelsHeight = (uint)mode.Height;
         dm.dmDisplayFrequency = (uint)mode.RefreshHz;
-        dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY;
+        // Keep the current rotation explicitly, so saving a mode also saves the orientation it was confirmed in.
+        dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYORIENTATION;
         if (scaling is GpuScaling.DriverDefault or GpuScaling.Stretch or GpuScaling.Center)
         {
             dm.dmDisplayFixedOutput = (uint)scaling;

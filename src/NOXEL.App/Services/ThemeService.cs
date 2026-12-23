@@ -20,7 +20,7 @@ namespace Noxel.App.Services;
 /// </summary>
 public static class ThemeService
 {
-    private enum Role { Fill, FillSecondary, FillTertiary, TextOnAccent, AccentText, Soft }
+    private enum Role { Fill, FillSecondary, FillTertiary, TextOnAccent, AccentText, Soft, Hover, Pressed }
 
     private static readonly (string Key, Role Role)[] AccentKeys =
     {
@@ -94,6 +94,9 @@ public static class ThemeService
         ("NoxelAccent", Role.Fill),
         ("NoxelAccentSoft", Role.Soft),
         ("NoxelAccentText", Role.AccentText),
+        ("NoxelAccentHover", Role.Hover),
+        ("NoxelAccentPressed", Role.Pressed),
+        ("NoxelOnAccent", Role.TextOnAccent),
     };
 
     private static readonly Dictionary<(string Theme, Role Role), List<SolidColorBrush>> Brushes = new();
@@ -161,6 +164,8 @@ public static class ThemeService
             Role.TextOnAccent => Luminance(fill) > 0.42 ? Color.FromArgb(255, 0x12, 0x10, 0x1E) : Colors.White,
             Role.AccentText => dark ? Mix(c, Colors.White, 0.35) : Mix(c, Colors.Black, 0.35),
             Role.Soft => WithAlpha(c, dark ? (byte)0x38 : (byte)0x2A),
+            Role.Hover => dark ? Mix(fill, Colors.White, 0.14) : Mix(fill, Colors.White, 0.12),
+            Role.Pressed => Mix(fill, Colors.Black, dark ? 0.12 : 0.15),
             _ => c,
         };
     }
@@ -191,6 +196,7 @@ public static class ThemeService
             SetAlpha(theme, "NoxelWindowTint", !transparency ? 1.0 : translucent ? Lerp(0.62, 0.12, k) : Lerp(0.97, 0.58, k));
             SetAlpha(theme, "NoxelGlassFill", !transparency ? (theme == "Dark" ? 0.95 : 0.92) : translucent ? Lerp(0.85, 0.48, k) : Lerp(0.92, 0.55, k));
             SetAlpha(theme, "NoxelGlassFillStrong", transparency ? Lerp(0.97, 0.78, k) : 1.0);
+            SetAlpha(theme, "NoxelSidebarFill", !transparency ? (theme == "Dark" ? 0.94 : 0.9) : translucent ? Lerp(0.8, 0.42, k) : Lerp(0.88, 0.5, k));
         }
     }
 

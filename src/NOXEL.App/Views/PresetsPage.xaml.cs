@@ -44,7 +44,6 @@ public sealed partial class PresetsPage : Page
         {
             _c.PresetsChanged += OnExternalChange;
             _c.ColorChanged += OnExternalChange;
-            _c.GameChanged += OnGameChanged;
             // Coming back to the page with unsaved edits keeps them; otherwise show the active preset.
             if (!EditorDirty) _sel = _c.ActivePreset ?? _c.Presets.All.FirstOrDefault();
             Refresh();
@@ -53,7 +52,6 @@ public sealed partial class PresetsPage : Page
         {
             _c.PresetsChanged -= OnExternalChange;
             _c.ColorChanged -= OnExternalChange;
-            _c.GameChanged -= OnGameChanged;
         };
     }
 
@@ -80,7 +78,6 @@ public sealed partial class PresetsPage : Page
         finally { _updating = false; }
         if (keepEdits) ReloadKeepingEdits(_sel!);
         else LoadEditor(_sel);
-        RefreshGames();
     }
 
     /// <summary>

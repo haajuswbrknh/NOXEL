@@ -31,11 +31,8 @@
                         <Setter Target="MonitorBox.MinWidth" Value="0" />
                         <Setter Target="MonitorBox.HorizontalAlignment" Value="Stretch" />
                         <Setter Target="StatsGrid.ItemWidth" Value="150" />
-                        <Setter Target="ActionsGrid.ItemWidth" Value="140" />
-                        <Setter Target="ActionsGrid.ItemHeight" Value="104" />
-                        <Setter Target="CommunityIconTile.Visibility" Value="Collapsed" />
-                        <Setter Target="CommunityIconCol.Width" Value="0" />
-                        <Setter Target="CommunityGrid.ColumnSpacing" Value="0" />
+                        <Setter Target="ActionsGrid.ItemWidth" Value="180" />
+                        <Setter Target="ActionsGrid.ItemHeight" Value="74" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -46,6 +43,7 @@
                 <TextBlock Text="Dashboard" x:Name="PageHeading" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="Your display, colors and presets in one place." Style="{StaticResource PageSubtitle}" />
             </StackPanel>
+            <!-- (rebuild, Dec 2026) The hero card is a small picture of your screen; actions are labelled tiles. -->
 
             <Grid x:Name="TopGrid" ColumnSpacing="16" RowSpacing="16">
                 <Grid.ColumnDefinitions>
@@ -69,20 +67,25 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <!-- Screen thumbnail -->
-                        <Border x:Name="Thumb" Width="190" Height="118" CornerRadius="14" BorderBrush="{ThemeResource NoxelGlassStroke}" BorderThickness="1" VerticalAlignment="Top">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#2A1E5C" Offset="0" />
-                                    <GradientStop Color="#120F2A" Offset="0.6" />
-                                    <GradientStop Color="#0A0A18" Offset="1" />
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Grid>
-                                <Image Source="ms-appx:///Assets/noxel-eye.png" Width="78" Opacity="0.9" />
-                                <TextBlock x:Name="ThumbRes" Text="—" FontFamily="{StaticResource NoxelMono}" FontSize="11" Foreground="#C9C2EE"
-                                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,8" />
-                            </Grid>
-                        </Border>
+                        <StackPanel x:Name="Thumb" Width="224" VerticalAlignment="Top" Spacing="0">
+                            <Border CornerRadius="12" Padding="5" Background="#FF0A0A0E" BorderBrush="{ThemeResource NoxelGlassStroke}" BorderThickness="1">
+                                <Grid CornerRadius="8" Height="118">
+                                    <Image Source="ms-appx:///Assets/preview-scene.jpg" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+                                    <Rectangle>
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#00000000" Offset="0.45" />
+                                                <GradientStop Color="#B0000000" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                    <TextBlock x:Name="ThumbRes" Text="—" FontFamily="{StaticResource NoxelMono}" FontSize="11" Foreground="#F2F0FA"
+                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,7" />
+                                </Grid>
+                            </Border>
+                            <Rectangle Width="46" Height="10" Fill="{ThemeResource NoxelGlassFillStrong}" HorizontalAlignment="Center" />
+                            <Rectangle Width="92" Height="4" RadiusX="2" RadiusY="2" Fill="{ThemeResource NoxelGlassFillStrong}" HorizontalAlignment="Center" />
+                        </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Top">
                             <ComboBox x:Name="MonitorBox" MinWidth="240" SelectionChanged="OnMonitorChanged" AutomationProperties.Name="Monitor" />
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -93,7 +96,7 @@
                             <TextBlock x:Name="MonitorId" Style="{StaticResource FaintText}" FontFamily="{StaticResource NoxelMono}" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                         </StackPanel>
 
-                        <VariableSizedWrapGrid x:Name="StatsGrid" Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" ItemWidth="190" ItemHeight="64">
+                        <VariableSizedWrapGrid x:Name="StatsGrid" Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" ItemWidth="186" ItemHeight="66">
                             <StackPanel Spacing="2">
                                 <TextBlock Text="RESOLUTION" Style="{StaticResource SectionLabel}" />
                                 <TextBlock x:Name="ResText" Style="{StaticResource StatValue}" />
@@ -140,91 +143,61 @@
             <Border Style="{StaticResource GlassCard}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Quick actions" Style="{StaticResource CardTitle}" />
-                    <VariableSizedWrapGrid x:Name="ActionsGrid" Orientation="Horizontal" ItemWidth="176" ItemHeight="112">
-                        <Button x:Name="NativeTile" Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" Click="OnNative" AutomationProperties.Name="Switch to native resolution">
-                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                <FontIcon Glyph="&#xE7F4;" FontSize="22" />
-                                <TextBlock Text="Native" HorizontalAlignment="Center" FontWeight="SemiBold" />
-                                <TextBlock x:Name="NativeTileText" Style="{StaticResource FaintText}" HorizontalAlignment="Center" FontFamily="{StaticResource NoxelMono}" />
-                            </StackPanel>
+                    <VariableSizedWrapGrid x:Name="ActionsGrid" Orientation="Horizontal" ItemWidth="214" ItemHeight="78">
+                        <Button x:Name="NativeTile" Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" HorizontalContentAlignment="Left" Padding="14,12" Click="OnNative" AutomationProperties.Name="Switch to native resolution">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconWell}"><FontIcon Glyph="&#xE7F4;" FontSize="16" Foreground="{ThemeResource NoxelAccentText}" /></Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Native" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock x:Name="NativeTileText" Style="{StaticResource FaintText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource NoxelMono}" />
+                                </StackPanel>
+                            </Grid>
                         </Button>
-                        <Button x:Name="StretchedTile" Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" Click="OnStretched" AutomationProperties.Name="Switch to stretched resolution">
-                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                <FontIcon Glyph="&#xE9A6;" FontSize="22" />
-                                <TextBlock Text="Stretched" HorizontalAlignment="Center" FontWeight="SemiBold" />
-                                <TextBlock x:Name="StretchedTileText" Style="{StaticResource FaintText}" HorizontalAlignment="Center" FontFamily="{StaticResource NoxelMono}" />
-                            </StackPanel>
+                        <Button x:Name="StretchedTile" Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" HorizontalContentAlignment="Left" Padding="14,12" Click="OnStretched" AutomationProperties.Name="Switch to stretched resolution">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconWell}"><FontIcon Glyph="&#xE9A6;" FontSize="16" Foreground="{ThemeResource NoxelAccentText}" /></Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Stretched" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock x:Name="StretchedTileText" Style="{StaticResource FaintText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource NoxelMono}" />
+                                </StackPanel>
+                            </Grid>
                         </Button>
-                        <Button x:Name="ColorTile" Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" Click="OnToggleColor" AutomationProperties.Name="Turn color effects on or off">
-                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                <FontIcon x:Name="ColorTileIcon" Glyph="&#xE706;" FontSize="22" />
-                                <TextBlock Text="Color look" HorizontalAlignment="Center" FontWeight="SemiBold" />
-                                <TextBlock x:Name="ColorTileText" Style="{StaticResource FaintText}" HorizontalAlignment="Center" />
-                            </StackPanel>
+                        <Button x:Name="ColorTile" Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" HorizontalContentAlignment="Left" Padding="14,12" Click="OnToggleColor" AutomationProperties.Name="Turn color effects on or off">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconWell}"><FontIcon x:Name="ColorTileIcon" Glyph="&#xE706;" FontSize="16" Foreground="{ThemeResource NoxelAccentText}" /></Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Color look" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock x:Name="ColorTileText" Style="{StaticResource FaintText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
                         </Button>
-                        <Button Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" Click="OnOpenPresets" AutomationProperties.Name="Open presets">
-                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                <FontIcon Glyph="&#xE8F1;" FontSize="22" />
-                                <TextBlock Text="Presets" HorizontalAlignment="Center" FontWeight="SemiBold" />
-                                <TextBlock x:Name="PresetsTileText" Style="{StaticResource FaintText}" HorizontalAlignment="Center" />
-                            </StackPanel>
+                        <Button Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" HorizontalContentAlignment="Left" Padding="14,12" Click="OnOpenPresets" AutomationProperties.Name="Open presets">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconWell}"><FontIcon Glyph="&#xE8F1;" FontSize="16" Foreground="{ThemeResource NoxelAccentText}" /></Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Presets" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock x:Name="PresetsTileText" Style="{StaticResource FaintText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
                         </Button>
-                        <Button Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" Click="OnRestore" AutomationProperties.Name="Restore default display settings">
-                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                <FontIcon Glyph="&#xE777;" FontSize="22" />
-                                <TextBlock Text="Restore defaults" HorizontalAlignment="Center" FontWeight="SemiBold" />
-                                <TextBlock Text="Native mode, look off" Style="{StaticResource FaintText}" HorizontalAlignment="Center" />
-                            </StackPanel>
+                        <Button Style="{StaticResource TileButton}" anim:Motion.HoverLift="True" Margin="0,0,10,10" HorizontalContentAlignment="Left" Padding="14,12" Click="OnRestore" AutomationProperties.Name="Restore default display settings">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconWell}"><FontIcon Glyph="&#xE777;" FontSize="16" Foreground="{ThemeResource NoxelAccentText}" /></Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Restore defaults" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock Text="Native mode, look off" Style="{StaticResource FaintText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
                         </Button>
                     </VariableSizedWrapGrid>
                 </StackPanel>
             </Border>
 
-            <!-- Community: the official Telegram channel. Opens only on a click; closable, restored in Settings › About. -->
-            <Border x:Name="CommunityCard" Style="{StaticResource GlassCard}" Visibility="Collapsed"
-                    AutomationProperties.Name="NOXEL Telegram channel">
-                <Grid x:Name="CommunityGrid" ColumnSpacing="18">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition x:Name="CommunityIconCol" Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <!-- Icon tile with a soft blue light behind it (static; nothing animates). -->
-                    <Grid x:Name="CommunityIconTile" Width="56" Height="56" VerticalAlignment="Top">
-                        <Ellipse Width="96" Height="96" Margin="-20" IsHitTestVisible="False">
-                            <Ellipse.Fill>
-                                <RadialGradientBrush>
-                                    <GradientStop Color="{ThemeResource NoxelTelegramGlowColor}" Offset="0" />
-                                    <GradientStop Color="#00000000" Offset="1" />
-                                </RadialGradientBrush>
-                            </Ellipse.Fill>
-                        </Ellipse>
-                        <Border CornerRadius="16" Background="{ThemeResource NoxelTelegramSoft}" BorderBrush="{ThemeResource NoxelTelegramStroke}" BorderThickness="1">
-                            <ContentPresenter x:Name="CommunityIconHost" Foreground="{ThemeResource NoxelTelegram}"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-                        </Border>
-                    </Grid>
-                    <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Stay in the loop" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="Development logs, upcoming features and release announcements." Style="{StaticResource BodyText}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="CommunityTopics" Style="{StaticResource FaintText}" TextWrapping="Wrap" />
-                        <TextBlock Text="Downloads and source code stay on GitHub." Style="{StaticResource FaintText}" TextWrapping="Wrap" />
-                        <Button x:Name="CommunityJoin" Style="{StaticResource SubtleGlassButton}" anim:Motion.HoverLift="True" Margin="0,6,0,0"
-                                Click="OnJoinTelegram" AutomationProperties.Name="Join the NOXEL channel on Telegram (opens your browser)"
-                                ToolTipService.ToolTip="Opens t.me/noxelhome in your browser">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="Join the NOXEL channel" />
-                                <FontIcon Glyph="&#xE8A7;" FontSize="12" Foreground="{ThemeResource NoxelTelegram}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                    <Button Grid.Column="2" Style="{StaticResource IconButton}" VerticalAlignment="Top" Margin="0,-8,-8,0"
-                            Click="OnDismissCommunity" AutomationProperties.Name="Hide the Telegram card"
-                            ToolTipService.ToolTip="Hide this card (Settings › About can show it again)">
-                        <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{ThemeResource NoxelTextSecondary}" />
-                    </Button>
-                </Grid>
-            </Border>
         </StackPanel>
     </ScrollView>
     </Grid>

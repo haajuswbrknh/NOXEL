@@ -3,6 +3,45 @@
 `scripts/release.ps1` copies the section for the version being released into the GitHub release, so each version
 needs a `## x.y.z` section here before it can be released.
 
+## 1.3.0
+
+**Downloads**
+* `NOXEL-Setup.exe` — Installer (recommended) for Windows x64.
+* `NOXEL.exe` — Portable Version (no installation required), self-contained Windows x64 app.
+* `NOXEL-source.zip` — Matching source code and build instructions (GPL-3.0-only).
+
+### New interface
+* **Rebuilt look:** graphite surfaces, softer buttons, accent-filled main buttons and calmer motion with no overshoot.
+  Animations still follow the animations setting and Windows' reduced motion.
+* **New sidebar:** pages are grouped (Look: Color Studio, Presets, Game profiles; Display: Display, Monitor Control),
+  with Restore colors, Updates, Settings and Compact view at the bottom. The selected page has a glowing pill and an
+  edge marker. Ctrl+B collapses it to an icon strip; it opens fully again when the window is maximized. Windows
+  narrower than 1000 px use the strip.
+* **Own pages for Game profiles and Updates,** moved out of Presets and Settings. Leaving a page scrolls it back to
+  the top.
+* **Status light** in the title bar: green and slowly pulsing while the look is on, grey when it's off.
+* **New intro, "Signal":** a pixel lights up, becomes a scan line and opens into red, green and blue light that forms
+  the N Eye. It can still be skipped, and follows the same rules as before.
+* **Telegram card** now sits in the sidebar. It shows after each update until you close it, and Settings › About
+  switches it.
+* **Keys inside NOXEL** are listed under Settings › Shortcuts. The sidebar no longer shows hover popups.
+
+### New features
+* **Preview picture:** with live preview off, Color Studio shows waiting changes on a sample photo next to the
+  original, with a draggable comparison line.
+* **Display orientation:** turn or flip a display (landscape, portrait and both flipped) from the Display page or
+  Monitor Control › Arrangement. It uses the same keep-or-go-back countdown as other display changes, so an
+  unconfirmed change always comes back.
+* **Your own background:** Settings › Appearance › Background › "Your own picture or GIF" (gif, png, jpg, bmp or
+  webp, up to 40 MB) with a strength slider. GIFs hold still in games, in Color Studio, while NOXEL is hidden and
+  with animations off.
+* **Game icons:** each game profile shows the game's own icon from its .exe. NOXEL still never reads or writes a
+  game's memory.
+
+### Known limitations
+Unchanged from 1.2.0; see [docs/KNOWN-LIMITATIONS.md](https://github.com/reprinted/NOXEL/blob/main/docs/KNOWN-LIMITATIONS.md).
+Not code-signed.
+
 ## 1.2.0
 
 **Downloads**

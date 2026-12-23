@@ -17,6 +17,9 @@ public static class Responsive
     public const double WideMin = 1000;
     public const double MediumMin = 640;
 
+    /// <summary>Window width from which the sidebar shows labels; below it, an icon rail.</summary>
+    public const double SidebarFullMin = 1000;
+
     private static readonly ConditionalWeakTable<Control, StrongBox<string>> Current = new();
 
     public static void Attach(Control page)

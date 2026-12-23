@@ -8,7 +8,7 @@ Switch resolution and refresh rate, toggle between native and stretched modes, a
 
 **[Download the Windows installer (recommended)](https://github.com/reprinted/NOXEL-Releases/releases/latest/download/NOXEL-Setup.exe)** · [Portable NOXEL.exe (no installation)](https://github.com/reprinted/NOXEL-Releases/releases/latest/download/NOXEL.exe) · [Release notes and checksums](https://github.com/reprinted/NOXEL-Releases/releases/latest)
 
-**Latest stable release: [v1.2.0](https://github.com/reprinted/NOXEL-Releases/releases/tag/v1.2.0)** · [Telegram development updates](https://t.me/noxelhome)
+**Latest stable release: [v1.3.0](https://github.com/reprinted/NOXEL-Releases/releases/tag/v1.3.0)** · [Telegram development updates](https://t.me/noxelhome)
 
 [![Latest release](https://img.shields.io/github/v/release/reprinted/NOXEL-Releases?color=7065ce)](https://github.com/reprinted/NOXEL-Releases/releases/latest) [![Release asset downloads](https://img.shields.io/github/downloads/reprinted/NOXEL-Releases/total?color=7065ce&label=release%20asset%20downloads)](https://github.com/reprinted/NOXEL-Releases/releases) [![License](https://img.shields.io/badge/license-GPL--3.0--only-7065ce)](LICENSE) [![Telegram](https://img.shields.io/badge/Telegram-Development%20updates-229ED9?logo=telegram&logoColor=white)](https://t.me/noxelhome)
 
@@ -16,7 +16,7 @@ Switch resolution and refresh rate, toggle between native and stretched modes, a
 
 ![NOXEL redesigned Settings page](docs/screenshots/v1.1/06-settings.png)
 
-*Actual v1.1.0 screenshots on Windows 11. v1.2.0 adds game profiles, a tray panel and a dead pixel test; see the [release notes](https://github.com/reprinted/NOXEL-Releases/releases/latest).*
+*Actual v1.1.0 screenshots on Windows 11. v1.3.0 rebuilds the interface and intro; see the [release notes](https://github.com/reprinted/NOXEL-Releases/releases/latest).*
 
 | Monitor Control | Color Studio |
 |---|---|

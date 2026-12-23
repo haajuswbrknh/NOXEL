@@ -40,7 +40,7 @@
                     </Grid.ColumnDefinitions>
                     <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Find a setting" MinWidth="280"
                                     QueryIcon="Find" TextChanged="OnSearchChanged"
-                                    AutomationProperties.Name="Find a setting" ToolTipService.ToolTip="Find a setting (Ctrl+F)" />
+                                    AutomationProperties.Name="Find a setting" />
                 </Grid>
                 <TextBlock x:Name="NoResults" Style="{StaticResource MutedText}" Visibility="Collapsed" />
             </StackPanel>
@@ -56,6 +56,28 @@
                                 <x:String>Light</x:String>
                                 <x:String>Follow Windows</x:String>
                             </RadioButtons>
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Title="Background" Glyph="&#xE7F7;" Keywords="background glass theme wallpaper picture gif animated custom"
+                                        Description="Classic keeps NOXEL's own still background. Or use your own picture or GIF; a GIF holds still while a game profile is active, in Color Studio, and with animations off or reduced motion.">
+                            <ComboBox x:Name="BackdropBox" Width="260" SelectionChanged="OnBackdropChanged" AutomationProperties.Name="Background">
+                                <ComboBoxItem Content="Classic (still)" />
+                                <ComboBoxItem Content="Your own picture or GIF" />
+                            </ComboBox>
+                        </ctl:SettingRow>
+                        <ctl:SettingRow x:Name="BackdropImageRow" Title="Your own background" Glyph="&#xEB9F;" Keywords="custom background gif picture image wallpaper own transparent see-through opacity"
+                                        Description="Pick a GIF or picture (up to 40 MB). NOXEL keeps its own copy. Lower strength makes it more see-through, so the app stays easy to read.">
+                            <Button x:Name="BackdropImagePick" Content="Choose a file" Click="OnBackdropImagePick" />
+                            <ctl:SettingRow.Below>
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Name="BackdropImageName" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <TextBlock Text="Strength" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <Slider x:Name="BackdropImageOpacitySlider" Width="220" Minimum="10" Maximum="100" StepFrequency="5" SmallChange="5" LargeChange="10"
+                                                ValueChanged="OnBackdropImageOpacityChanged" AutomationProperties.Name="Background strength" />
+                                        <Button x:Name="BackdropImageRemove" Content="Remove" Click="OnBackdropImageRemove" MinHeight="36" Padding="12,4" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </ctl:SettingRow.Below>
                         </ctl:SettingRow>
                         <ctl:SettingRow Title="Accent color" Glyph="&#xE790;" Description="Used for highlights, switches and the timer line on notices." Keywords="accent colour hex custom purple">
                             <ctl:SettingRow.Below>
@@ -161,6 +183,67 @@
                                 </StackPanel>
                             </ctl:SettingRow.Below>
                         </ctl:SettingRow>
+                        <ctl:SettingRow Title="Keys inside NOXEL" Glyph="&#xE92E;" Keywords="hotkeys keyboard keys shortcut ctrl sidebar collapse expand find search intro skip" SearchContent="False"
+                                        Description="These always work while the NOXEL window is in front. They're listed here instead of popping up on hover.">
+                            <ctl:SettingRow.Below>
+                                <Grid x:Name="InAppKeys" ColumnSpacing="14" RowSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Ctrl + B" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="Collapse or expand the sidebar" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                    <Border Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Up / Down" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="Move between pages in the sidebar" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                    <Border Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Ctrl + F" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="Find a setting (on this page); Esc clears the search" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                    <Border Grid.Row="3" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Left / Right" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Text="Slide the before/after split on the Color preview (Home / End jump to the ends)" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                    <Border Grid.Row="4" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Arrow keys" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="Nudge the selected monitor in the arrangement on Monitor Control" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                    <Border Grid.Row="5" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Space / Arrows" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="5" Grid.Column="1" Text="Next or previous screen in the pixel test; H shows the help, Esc closes it" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                    <Border Grid.Row="6" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Esc" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="6" Grid.Column="1" Text="Close the tray panel, or undo a display change while it asks to keep it" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                    <Border Grid.Row="7" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="8,2" BorderThickness="1"
+                                            Background="{ThemeResource NoxelGlassFill}" BorderBrush="{ThemeResource NoxelGlassStroke}">
+                                        <TextBlock Text="Any key" FontFamily="{StaticResource NoxelMono}" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Grid.Row="7" Grid.Column="1" Text="Skip the intro" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource NoxelTextSecondary}" />
+                                </Grid>
+                            </ctl:SettingRow.Below>
+                        </ctl:SettingRow>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -254,55 +337,6 @@
                 </Border>
             </StackPanel>
 
-            <!-- ============================================================ Updates -->
-            <StackPanel Spacing="10" Tag="group">
-                <TextBlock Text="Updates" Style="{StaticResource SettingsGroupTitle}" />
-                <Border Style="{StaticResource SettingsGroupCard}">
-                    <StackPanel>
-                        <ctl:SettingRow Title="When a new version is published" Glyph="&#xE895;" Keywords="update automatic download notify"
-                                        Description="Updates come only from github.com/reprinted/NOXEL-Releases over HTTPS, and are installed only after the size, SHA-256 checksum and version match.">
-                            <ComboBox x:Name="UpdateModeBox" Width="300" SelectionChanged="OnUpdateModeChanged" AutomationProperties.Name="When a new version is published">
-                                <x:String>Notify me (recommended)</x:String>
-                                <x:String>Download automatically, ask before installing</x:String>
-                                <x:String>Only when I check</x:String>
-                            </ComboBox>
-                        </ctl:SettingRow>
-                        <ctl:SettingRow Title="Version" Glyph="&#xE946;" Keywords="update check release notes install download version"
-                                        Description="Checks happen shortly after start and once a day; nothing runs in between. Never installed during a display Keep/Revert confirmation.">
-                            <Button x:Name="UpdCheck" Content="Check for updates" Click="OnUpdateCheck" />
-                            <ctl:SettingRow.Below>
-                                <StackPanel Spacing="10">
-                                    <Grid ColumnSpacing="16" RowSpacing="4">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                                        <TextBlock Text="Installed" Style="{StaticResource MutedText}" />
-                                        <TextBlock x:Name="UpdCurrent" Grid.Column="1" Style="{StaticResource BodyText}" FontWeight="SemiBold" />
-                                        <TextBlock Grid.Row="1" Text="Latest" Style="{StaticResource MutedText}" />
-                                        <TextBlock x:Name="UpdLatest" Grid.Row="1" Grid.Column="1" Style="{StaticResource BodyText}" />
-                                        <TextBlock Grid.Row="2" Text="Last checked" Style="{StaticResource MutedText}" />
-                                        <TextBlock x:Name="UpdChecked" Grid.Row="2" Grid.Column="1" Style="{StaticResource BodyText}" />
-                                    </Grid>
-                                    <TextBlock x:Name="UpdStatus" Style="{StaticResource MutedText}" />
-                                    <StackPanel x:Name="UpdProgressPanel" Spacing="6" Visibility="Collapsed">
-                                        <TextBlock x:Name="UpdFile" Style="{StaticResource BodyText}" FontWeight="Medium" />
-                                        <ProgressBar x:Name="UpdBar" Maximum="100" CornerRadius="2" MinHeight="4" />
-                                        <Grid>
-                                            <TextBlock x:Name="UpdProgressText" Style="{StaticResource FaintText}" VerticalAlignment="Center" />
-                                            <Button x:Name="UpdCancel" Content="Cancel" HorizontalAlignment="Right" Click="OnUpdateCancel" />
-                                        </Grid>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="UpdNotes" Content="View release notes" Click="OnUpdateNotes" />
-                                        <Button x:Name="UpdDownload" Content="Download update" Click="OnUpdateDownload" />
-                                        <Button x:Name="UpdInstall" Content="Install update" Style="{StaticResource NoxelPrimaryButton}" Click="OnUpdateInstall" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </ctl:SettingRow.Below>
-                        </ctl:SettingRow>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-
             <!-- ============================================================ Diagnostics -->
             <StackPanel Spacing="10" Tag="group">
                 <TextBlock Text="Diagnostics" Style="{StaticResource SettingsGroupTitle}" />
@@ -369,8 +403,8 @@
                                 </StackPanel>
                             </Button>
                         </ctl:SettingRow>
-                        <ctl:SettingRow Title="Telegram card on the Dashboard" Glyph="&#xE80F;" Description="Shows the &quot;Stay in the loop&quot; card at the bottom of the Dashboard." Keywords="telegram card dashboard community hide show">
-                            <ToggleSwitch x:Name="CommunityCardSwitch" Style="{StaticResource RowSwitch}" Toggled="OnCommunityCardToggled" AutomationProperties.Name="Show the Telegram card on the Dashboard" />
+                        <ctl:SettingRow Title="Telegram card in the sidebar" Glyph="&#xE80F;" Description="Shows after each update until you close it. Turn it off to hide it until the next update." Keywords="telegram card sidebar dashboard community hide show">
+                            <ToggleSwitch x:Name="CommunityCardSwitch" Style="{StaticResource RowSwitch}" Toggled="OnCommunityCardToggled" AutomationProperties.Name="Show the Telegram card in the sidebar" />
                         </ctl:SettingRow>
                         <ctl:SettingRow Title="Privacy" Glyph="&#xE72E;" Keywords="privacy telemetry network tracking data"
                                         Description="No telemetry, accounts or administrator rights. The only network access is the update check (can be set to manual). Community links only open your browser when you click them. NOXEL never reads or injects into game processes, installs drivers or hooks, or captures the screen." />

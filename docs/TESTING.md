@@ -216,3 +216,19 @@ backup.
   one uninstaller, exe replaced with the release build, `LICENSE.txt` replaced by the GPL v3 text, notices present,
   NOXEL not launched by a plain silent install; uninstall removed files and the registry entry. The user's own
   shortcuts were backed up and restored.
+
+---
+
+# 1.3.0 — test results
+
+| Check | Result |
+|---|---|
+| Automated tests (`dotnet test`, GitHub Actions windows-latest, clean checkout of the release source) | 278 of 278 passed |
+| Release files built from the same source with `scripts/release.ps1` | `NOXEL.exe` and `NOXEL-Setup.exe` report 1.3.0; checksums match `SHA256SUMS.txt` |
+| The 1.3.0 test build on the owner's PC | Owner-reported: works. Per-feature results were not recorded in this report |
+
+### Not tested in 1.3
+* Display orientation (turn and flip) on every GPU vendor; it uses the same Windows display-mode calls and
+  keep-or-go-back countdown as resolution changes.
+* Custom GIF backgrounds on low-end hardware.
+* The settings in "Not tested in 1.1" above still apply.

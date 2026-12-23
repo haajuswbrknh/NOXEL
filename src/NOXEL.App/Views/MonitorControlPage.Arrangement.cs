@@ -28,6 +28,10 @@ public sealed partial class MonitorControlPage
     private TextBlock? _arrNote;
     private readonly List<Border> _arrTiles = new();
     private double _arrScale = 0.05, _arrOffX, _arrOffY;
+    private int _arrSel;
+    private ComboBox? _arrOrient;
+    private TextBlock? _arrOrientLabel;
+    private bool _arrOrientLoading;
 
     private const string TileXaml =
         "<Border xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' CornerRadius='10' BorderThickness='1.5' " +
@@ -49,7 +53,7 @@ public sealed partial class MonitorControlPage
         card.Child = stack;
         stack.Children.Add(new TextBlock { Text = "Arrangement", Style = (Style)res["CardTitle"] });
         stack.Children.Add(new TextBlock { Style = (Style)res["MutedText"], TextWrapping = TextWrapping.Wrap,
-            Text = "Drag the displays to match how they sit on your desk, so the mouse moves between them where you expect. The main display is highlighted. Arrow keys move the selected display." });
+            Text = "Drag the displays to match how they sit on your desk, so the mouse moves between them where you expect. The main display is highlighted. Click a display to change its orientation; arrow keys move it." });
 
         _arrCanvas = new Canvas { Height = 240, HorizontalAlignment = HorizontalAlignment.Stretch, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent) };
         AutomationProperties.SetName(_arrCanvas, "Display arrangement");
@@ -58,6 +62,27 @@ public sealed partial class MonitorControlPage
 
         _arrTiles.Clear();
         for (int i = 0; i < _arrDisplays.Count; i++) _arrCanvas.Children.Add(BuildTile(i));
+
+        // Orientation of the selected display (click a display to pick it), like Windows Settings.
+        _arrSel = Math.Max(0, _arrDisplays.FindIndex(d => d.IsPrimary));
+        var orientRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        _arrOrientLabel = new TextBlock { Style = (Style)res["MutedText"], VerticalAlignment = VerticalAlignment.Center };
+        _arrOrient = new ComboBox { MinWidth = 190 };
+        foreach (var o in new[] { "Landscape", "Portrait", "Landscape (flipped)", "Portrait (flipped)" }) _arrOrient.Items.Add(o);
+        _arrOrient.SelectionChanged += async (_, _) =>
+        {
+            if (_arrOrientLoading || _busy || _arrOrient.SelectedIndex < 0 || _arrSel >= _arrDisplays.Count) return;
+            var d = _arrDisplays[_arrSel];
+            var want = (DisplayOrientation)_arrOrient.SelectedIndex;
+            if (want == d.Orientation) return;
+            SetBusy(true);
+            try { await _c.ApplyOrientationAsync(d, want); }
+            finally { SetBusy(false); _ = RescanAsync(refreshDisplays: false); }
+        };
+        orientRow.Children.Add(_arrOrientLabel);
+        orientRow.Children.Add(_arrOrient);
+        stack.Children.Add(orientRow);
+        UpdateOrientationPicker();
 
         _arrNote = new TextBlock { Style = (Style)res["FaintText"], TextWrapping = TextWrapping.Wrap };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -84,6 +109,7 @@ public sealed partial class MonitorControlPage
         tile.Child = text;
         tile.IsTabStop = true;
         tile.UseSystemFocusVisuals = true;
+        tile.GotFocus += (_, _) => { _arrSel = index; UpdateOrientationPicker(); };
         AutomationProperties.SetName(tile, $"{d.FriendlyName}{(d.IsPrimary ? ", main display" : "")}. Use the arrow keys to move it.");
         ProtectedCursorHelper.SetSizeAll(tile);
 
@@ -168,6 +194,17 @@ public sealed partial class MonitorControlPage
         t.Height = Math.Max(24, r.H * _arrScale - 4);
         Canvas.SetLeft(t, _arrOffX + r.X * _arrScale + 2);
         Canvas.SetTop(t, _arrOffY + r.Y * _arrScale + 2);
+    }
+
+    private void UpdateOrientationPicker()
+    {
+        if (_arrOrient is null || _arrOrientLabel is null || _arrSel >= _arrDisplays.Count) return;
+        var d = _arrDisplays[_arrSel];
+        _arrOrientLabel.Text = $"Orientation of {d.FriendlyName}";
+        AutomationProperties.SetName(_arrOrient, $"Orientation of {d.FriendlyName}");
+        _arrOrientLoading = true;
+        _arrOrient.SelectedIndex = (int)d.Orientation;
+        _arrOrientLoading = false;
     }
 
     private void UpdateArrangementState()

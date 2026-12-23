@@ -283,6 +283,7 @@ public sealed partial class ColorStudioPage : Page
         ApplyButton.Visibility = App.Settings.LivePreview && _c.ColorEnabled && !HasStaged ? Visibility.Collapsed : Visibility.Visible;
         ApplyButton.Content = _c.ColorEnabled ? "Apply changes" : "Apply look";
         DiscardButton.Visibility = HasStaged ? Visibility.Visible : Visibility.Collapsed;
+        UpdateScenePreview();
     }
 
     /// <summary>An edit to the look (slider, curve, reset): shown and saved now with live preview, staged without it.</summary>

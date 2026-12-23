@@ -50,7 +50,8 @@ public sealed partial class DisplayPage : Page
 
             if (_m is null)
             {
-                CurText.Text = CurHzText.Text = NativeText.Text = OrientText.Text = ConnText.Text = RoleText.Text = "—";
+                CurText.Text = CurHzText.Text = NativeText.Text = ConnText.Text = RoleText.Text = "—";
+                OrientBox.IsEnabled = false;
                 IdText.Text = "No active monitor detected.";
                 ResGrid.ItemsSource = null;
                 return;
@@ -59,13 +60,10 @@ public sealed partial class DisplayPage : Page
             CurText.Text = $"{_m.Current.Width}×{_m.Current.Height}";
             CurHzText.Text = _m.CurrentRefreshText;
             NativeText.Text = _m.HasPreferred ? $"{_m.PreferredWidth}×{_m.PreferredHeight}" : "Unknown";
-            OrientText.Text = _m.Orientation switch
-            {
-                DisplayOrientation.Portrait => "Portrait",
-                DisplayOrientation.LandscapeFlipped => "Landscape (flipped)",
-                DisplayOrientation.PortraitFlipped => "Portrait (flipped)",
-                _ => "Landscape",
-            };
+            _orientLoading = true;
+            OrientBox.SelectedIndex = (int)_m.Orientation;   // the list is in Windows' order: 0, 90, 180, 270 degrees
+            OrientBox.IsEnabled = true;
+            _orientLoading = false;
             ConnText.Text = _m.Connection;
             RoleText.Text = _m.IsPrimary ? "Primary" : "Secondary";
             IdText.Text = $"{_m.StableId} · {_m.DeviceName} · {_m.AdapterName}";
@@ -176,6 +174,19 @@ public sealed partial class DisplayPage : Page
         ApplyButton.IsEnabled = !_applying && r is not null && _selected is not null && (!same || ScalingBox.SelectedIndex > 0);
         ApplyButton.Content = same ? "Already active" : "Apply";
         if (ScalingBox.SelectedIndex > 0) ApplyButton.Content = "Apply";
+    }
+
+    private bool _orientLoading;
+
+    /// <summary>Turns the display, like Windows Settings' "Display orientation", then asks to keep it or goes back.</summary>
+    private async void OnOrientationChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_orientLoading || _m is null || OrientBox.SelectedIndex < 0) return;
+        var want = (DisplayOrientation)OrientBox.SelectedIndex;
+        if (want == _m.Orientation) return;
+        OrientBox.IsEnabled = false;
+        try { await _c.ApplyOrientationAsync(_m, want); }
+        finally { OrientBox.IsEnabled = true; }
     }
 
     private async void OnApply(object sender, RoutedEventArgs e)

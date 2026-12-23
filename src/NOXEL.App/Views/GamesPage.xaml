@@ -1,0 +1,52 @@
+<Page
+    x:Class="Noxel.App.Views.GamesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+    <!-- Game profiles (own page since Dec 2026; it used to be a card at the bottom of Presets). -->
+    <Grid>
+        <ScrollView x:Name="PageScroll">
+            <StackPanel x:Name="PagePanel" Padding="32,12,32,32" Spacing="24" MaxWidth="1320">
+                <StackPanel>
+                    <TextBlock Text="Game profiles" x:Name="PageHeading" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Give each game its own preset. It turns on when the game comes to the front." Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+
+                <!-- Game profiles -->
+                <Border x:Name="GamesCard" Style="{StaticResource GlassCard}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Switch games on" Style="{StaticResource CardTitle}" />
+                                <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap"
+                                           Text="When a game comes to the front, NOXEL turns on the preset you picked for it, and puts your previous look back when the game closes. NOXEL only checks which program is in front. It never touches the game itself." />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="GamesSwitch" Grid.Column="1" OnContent="On" OffContent="Off" MinWidth="0" VerticalAlignment="Top"
+                                          Toggled="OnGamesToggled" AutomationProperties.Name="Game profiles" />
+                        </Grid>
+                        <CheckBox x:Name="GamesRestore" Content="Put my previous look back when the game closes" Checked="OnGamesRestoreChanged" Unchecked="OnGamesRestoreChanged" />
+                        <TextBlock x:Name="GamesStatus" Style="{StaticResource MutedText}" TextWrapping="Wrap" Visibility="Collapsed" />
+                        <StackPanel x:Name="GamesList" Spacing="8" />
+                        <TextBlock x:Name="GamesEmpty" Style="{StaticResource FaintText}" TextWrapping="Wrap"
+                                   Text="No games yet. Start your game, then add it from the list of open programs, or browse to its .exe file." />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Style="{StaticResource NoxelPrimaryButton}" AutomationProperties.Name="Add a game from the open programs">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7FC;" FontSize="13" /><TextBlock Text="Add an open game" /></StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout x:Name="AddGameMenu" Placement="BottomEdgeAlignedLeft" Opening="OnAddGameMenuOpening" />
+                                </Button.Flyout>
+                            </Button>
+                            <Button Click="OnBrowseGame" AutomationProperties.Name="Browse for a game's program file">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8E5;" FontSize="13" /><TextBlock Text="Browse for .exe" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollView>
+    </Grid>
+</Page>

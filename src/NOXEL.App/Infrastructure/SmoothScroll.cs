@@ -59,6 +59,14 @@ public static class SmoothScroll
     }
 
     /// <summary>Call after the smooth-scrolling or motion settings change.</summary>
+    /// <summary>Jumps a page's scroller back to the top at once (no animation) and forgets any pending wheel target.</summary>
+    public static void ToTop(ScrollView sv)
+    {
+        if (States.TryGetValue(sv, out var st)) { st.Target = double.NaN; st.Direction = 0; st.CorrelationId = -1; }
+        if (sv.VerticalOffset > 0 || sv.HorizontalOffset > 0)
+            sv.ScrollTo(0, 0, new ScrollingScrollOptions(ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore));
+    }
+
     public static void ApplySettings()
     {
         foreach (var (sv, _) in States) Configure(sv);

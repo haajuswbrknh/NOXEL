@@ -201,7 +201,7 @@ public static class Motion
         fe.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler((_, _) => { Lift(fe, 0); Squeeze(fe, 1f); }), true);
         fe.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler((_, _) => { Lift(fe, 0); Squeeze(fe, 1f); }), true);
         fe.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((_, _) => { Lift(fe, 0); Squeeze(fe, 1f); }), true);
-        fe.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => Squeeze(fe, 0.985f)), true);
+        fe.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => Squeeze(fe, 0.975f)), true);
         fe.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => Squeeze(fe, 1f)), true);
         fe.Unloaded += (_, _) => ResetInteraction(fe);
         if (fe is Control control)
@@ -236,7 +236,7 @@ public static class Motion
     private static void Lift(FrameworkElement fe, float y)
     {
         if (!Enabled || !GetHoverLift(fe) || fe is Control { IsEnabled: false }) { ResetInteraction(fe); return; }
-        AnimateTranslation(V(fe), new Vector3(0, y, 0), Hover);
+        Spring(V(fe), new Vector3(0, y, 0), SoftSpring);
     }
 
     private static void Squeeze(FrameworkElement fe, float s)
@@ -249,6 +249,97 @@ public static class Motion
         a.InsertKeyFrame(1f, new Vector3(s, s, 1), EaseOut(c));
         a.Duration = Press;
         v.StartAnimation("Scale", a);
+    }
+
+    // ---------------- springs (rebuild, Dec 2026) ----------------
+    // Springs follow the pointer naturally: an interrupted motion carries on from where it is, at its current speed.
+    // Both are well damped: they settle without a visible wobble, so the interface feels smooth, never bouncy.
+
+    /// <summary>(damping ratio, period): hover lift and small moves.</summary>
+    private static readonly (float Damping, float PeriodMs) SoftSpring = (0.8f, 42f);
+    /// <summary>The sidebar pill gliding between items: a touch livelier, still no overshoot you'd notice.</summary>
+    private static readonly (float Damping, float PeriodMs) GlideSpring = (0.74f, 48f);
+
+    private static void Spring(Visual v, Vector3 to, (float Damping, float PeriodMs) spring)
+    {
+        var a = v.Compositor.CreateSpringVector3Animation();
+        a.FinalValue = to;
+        a.DampingRatio = spring.Damping;
+        a.Period = TimeSpan.FromMilliseconds(spring.PeriodMs);
+        a.Target = "Translation";
+        v.StartAnimation("Translation", a);
+    }
+
+    /// <summary>Moves an element vertically to <paramref name="y"/>: a spring when animating, otherwise at once.</summary>
+    public static void Glide(UIElement e, float y, bool animate)
+    {
+        var v = V(e);
+        if (!animate || !Enabled)
+        {
+            v.StopAnimation("Translation");
+            v.Properties.InsertVector3("Translation", new Vector3(0, y, 0));
+            return;
+        }
+        Spring(v, new Vector3(0, y, 0), GlideSpring);
+    }
+
+    /// <summary>
+    /// The status light's glow while the look is on: a slow, soft throb (2.4 s per breath). With animations off or
+    /// reduced motion it stays as a still glow; with the look off there is no glow. The compositor only draws it
+    /// while the window is on screen (minimized or in the tray costs nothing).
+    /// </summary>
+    public static void Throb(FrameworkElement glow, bool on)
+    {
+        var v = V(glow);
+        string state = !on ? "off" : Enabled ? "throb" : "still";
+        if (glow.Tag as string == state) return;
+        glow.Tag = state;
+        v.StopAnimation("Opacity"); v.StopAnimation("Scale");
+        v.Scale = Vector3.One;
+        if (state == "off") { v.Opacity = 0; return; }
+        if (state == "still") { v.Opacity = 0.55f; return; }
+        var c = v.Compositor;
+        v.CenterPoint = new Vector3((float)glow.Width / 2, (float)glow.Height / 2, 0);
+        var ease = c.CreateCubicBezierEasingFunction(new Vector2(0.45f, 0f), new Vector2(0.55f, 1f));
+        var fade = c.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0f, 0.3f);
+        fade.InsertKeyFrame(0.5f, 0.85f, ease);
+        fade.InsertKeyFrame(1f, 0.3f, ease);
+        fade.Duration = TimeSpan.FromMilliseconds(2400);
+        fade.IterationBehavior = AnimationIterationBehavior.Forever;
+        var grow = c.CreateVector3KeyFrameAnimation();
+        grow.InsertKeyFrame(0f, new Vector3(0.75f, 0.75f, 1));
+        grow.InsertKeyFrame(0.5f, new Vector3(1.15f, 1.15f, 1), ease);
+        grow.InsertKeyFrame(1f, new Vector3(0.75f, 0.75f, 1), ease);
+        grow.Duration = fade.Duration;
+        grow.IterationBehavior = AnimationIterationBehavior.Forever;
+        v.StartAnimation("Opacity", fade);
+        v.StartAnimation("Scale", grow);
+    }
+
+    /// <summary>
+    /// Something that just appeared (a sidebar label when it opens) fades up over 160 ms. Opacity only: nothing moves,
+    /// so icons that were already showing stay perfectly still.
+    /// </summary>
+    public static void FadeIn(UIElement element)
+    {
+        if (!Enabled) return;
+        var v = V(element);
+        AnimateScalar(v, "Opacity", 1f, TimeSpan.FromMilliseconds(160), from: 0f, ease: EaseFade(v.Compositor));
+    }
+
+    /// <summary>After the intro (or reopening): the sidebar slides in from the left, then the page rises, a beat apart.</summary>
+    public static void ShellEnter(UIElement sidebar, UIElement content)
+    {
+        if (!Enabled) return;
+        var sv = V(sidebar);
+        var len = TimeSpan.FromMilliseconds(420);
+        AnimateScalar(sv, "Opacity", 1f, len, from: 0f, ease: EaseFade(sv.Compositor));
+        AnimateTranslation(sv, Vector3.Zero, len, from: new Vector3(-18, 0, 0));
+        var cv = V(content);
+        var delay = TimeSpan.FromMilliseconds(90);
+        AnimateScalar(cv, "Opacity", 1f, len, from: 0f, ease: EaseFade(cv.Compositor), delay: delay);
+        AnimateTranslation(cv, Vector3.Zero, len, from: new Vector3(0, 14, 0), delay: delay);
     }
 
     /// <summary>Animates a window's root content in (used when switching between compact and full view).</summary>

@@ -9,7 +9,8 @@ Last updated: 2026-12-17 · **v1.2.0 published**. Game profiles and automatic pr
 
 - One phase at a time. **No phase starts without the owner's approval.** No commit, push, release or update without approval.
 - Rollback point before each phase (git tag `pre-phaseN`, plus a patch of any uncommitted work).
-- Preserve the Awakening N Eye intro, the liquid-glass identity, existing features, presets, preset codes and user settings.
+- Preserve the N Eye mark, the liquid-glass identity, existing features, presets, preset codes and user settings. (The owner asked
+  for the interface and intro to be rebuilt on 2026-12-19: the Awakening intro was replaced by "Signal".)
   Don't redesign the interface unnecessarily; no placeholder features; never silently remove a feature.
 - If something isn't feasible, say why and propose a safe alternative. No fake implementations.
 - No DLL injection, game memory access, anti-cheat bypasses, unreliable workarounds or unsupported hardware modification.

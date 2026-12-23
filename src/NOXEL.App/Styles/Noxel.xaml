@@ -16,17 +16,17 @@
             <SolidColorBrush x:Key="NoxelActionPressed" Color="#22FFFFFF" />
             <SolidColorBrush x:Key="NoxelActionText" Color="#F5F5F7" />
             <LinearGradientBrush x:Key="NoxelSpotlightFill" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#292337" Offset="0" />
-                <GradientStop Color="#18181D" Offset="0.75" />
+                <GradientStop Color="#251D3D" Offset="0" />
+                <GradientStop Color="#131318" Offset="0.7" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="NoxelAccent" Color="#9B7BFF" />
             <SolidColorBrush x:Key="NoxelAccentSoft" Color="#339B7BFF" />
             <SolidColorBrush x:Key="NoxelAccentText" Color="#C6B4FF" />
-            <SolidColorBrush x:Key="NoxelWindowTint" Color="#F00C0C0F" />
+            <SolidColorBrush x:Key="NoxelWindowTint" Color="#F208080B" />
             <!-- Overlay navigation pane (compact rail opened / narrow flyout): opaque glass, never see-through. -->
             <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FF17171B" />
-            <SolidColorBrush x:Key="NoxelGlassFill" Color="#D918181D" />
-            <SolidColorBrush x:Key="NoxelGlassFillStrong" Color="#EF222228" />
+            <SolidColorBrush x:Key="NoxelGlassFill" Color="#D9131318" />
+            <SolidColorBrush x:Key="NoxelGlassFillStrong" Color="#F01B1B21" />
             <SolidColorBrush x:Key="NoxelNoticeFill" Color="#FA24242B" />
             <SolidColorBrush x:Key="NoxelDialogBackground" Color="#FC202026" />
             <SolidColorBrush x:Key="NoxelDangerFill" Color="#B23A4C" />
@@ -35,22 +35,22 @@
             <SolidColorBrush x:Key="NoxelGlassFillSubtle" Color="#0FFFFFFF" />
             <SolidColorBrush x:Key="NoxelGlassHover" Color="#17FFFFFF" />
             <LinearGradientBrush x:Key="NoxelGlassStroke" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#29FFFFFF" Offset="0" />
-                <GradientStop Color="#1CFFFFFF" Offset="0.45" />
-                <GradientStop Color="#14FFFFFF" Offset="1" />
+                <GradientStop Color="#33FFFFFF" Offset="0" />
+                <GradientStop Color="#14FFFFFF" Offset="0.4" />
+                <GradientStop Color="#0DFFFFFF" Offset="1" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="NoxelGlassSheen" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Color="#0DFFFFFF" Offset="0" />
                 <GradientStop Color="#00FFFFFF" Offset="0.35" />
             </LinearGradientBrush>
-            <SolidColorBrush x:Key="NoxelDivider" Color="#1CFFFFFF" />
+            <SolidColorBrush x:Key="NoxelDivider" Color="#17FFFFFF" />
             <!-- Slider: the part after the thumb is neutral grey; the part before it is the accent (SliderTrackValueFill). -->
             <SolidColorBrush x:Key="SliderTrackFill" Color="#33FFFFFF" />
             <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#45FFFFFF" />
             <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#3DFFFFFF" />
             <SolidColorBrush x:Key="SliderTrackFillDisabled" Color="#1AFFFFFF" />
             <SolidColorBrush x:Key="NoxelTextPrimary" Color="#F5F5F7" />
-            <SolidColorBrush x:Key="NoxelTextSecondary" Color="#B5B5BF" />
+            <SolidColorBrush x:Key="NoxelTextSecondary" Color="#ADADBA" />
             <SolidColorBrush x:Key="NoxelTextTertiary" Color="#92929F" />
             <SolidColorBrush x:Key="NoxelSuccess" Color="#7BE0A6" />
             <SolidColorBrush x:Key="NoxelWarning" Color="#F4C46B" />
@@ -60,9 +60,27 @@
             <Color x:Key="NoxelTelegramGlowColor">#552AABEE</Color>
             <SolidColorBrush x:Key="NoxelDanger" Color="#FF7A8A" />
             <SolidColorBrush x:Key="NoxelBadgeFill" Color="#1FFFFFFF" />
-            <Color x:Key="NoxelGlowAColor">#7A55FF</Color>
-            <Color x:Key="NoxelGlowBColor">#2C5BFF</Color>
-            <Color x:Key="NoxelBaseColor">#0C0C0F</Color>
+            <Color x:Key="NoxelGlowAColor">#6A4BFF</Color>
+            <Color x:Key="NoxelGlowBColor">#00A3FF</Color>
+            <Color x:Key="NoxelBaseColor">#08080B</Color>
+            <!-- Rebuild (Dec 2026): accent-filled primary buttons, sidebar, nav states, the spectrum line. -->
+            <SolidColorBrush x:Key="NoxelAccentHover" Color="#AE93FF" />
+            <SolidColorBrush x:Key="NoxelAccentPressed" Color="#8A6BEB" />
+            <SolidColorBrush x:Key="NoxelOnAccent" Color="#12101E" />
+            <SolidColorBrush x:Key="NoxelSidebarFill" Color="#C70F0F13" />
+            <SolidColorBrush x:Key="NoxelNavHover" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="NoxelLive" Color="#3DDC84" />
+            <Color x:Key="NoxelLiveGlowColor">#AA3DDC84</Color>
+            <SolidColorBrush x:Key="NoxelLiveSoft" Color="#1F3DDC84" />
+            <LinearGradientBrush x:Key="NoxelSpectrum" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00FF4D6D" Offset="0" />
+                <GradientStop Color="#FFFF4D6D" Offset="0.12" />
+                <GradientStop Color="#FFFFB547" Offset="0.3" />
+                <GradientStop Color="#FF2EE6A6" Offset="0.5" />
+                <GradientStop Color="#FF3DA5FF" Offset="0.7" />
+                <GradientStop Color="#FF9B7BFF" Offset="0.88" />
+                <GradientStop Color="#009B7BFF" Offset="1" />
+            </LinearGradientBrush>
 
             <!-- Native dropdown palette: opaque popups stay legible above translucent cards. -->
             <SolidColorBrush x:Key="ComboBoxBackground" Color="#242429" />
@@ -104,8 +122,8 @@
             <SolidColorBrush x:Key="NoxelActionPressed" Color="#24202024" />
             <SolidColorBrush x:Key="NoxelActionText" Color="#202024" />
             <LinearGradientBrush x:Key="NoxelSpotlightFill" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#EEE8FF" Offset="0" />
-                <GradientStop Color="#FFFFFF" Offset="0.75" />
+                <GradientStop Color="#EAE3FF" Offset="0" />
+                <GradientStop Color="#FFFFFF" Offset="0.7" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="NoxelAccent" Color="#6B4FD8" />
             <SolidColorBrush x:Key="NoxelAccentSoft" Color="#266B4FD8" />
@@ -149,6 +167,23 @@
             <Color x:Key="NoxelGlowAColor">#C7B5FF</Color>
             <Color x:Key="NoxelGlowBColor">#B6D2FF</Color>
             <Color x:Key="NoxelBaseColor">#F5F5F7</Color>
+            <SolidColorBrush x:Key="NoxelAccentHover" Color="#7A5FE6" />
+            <SolidColorBrush x:Key="NoxelAccentPressed" Color="#5A40C0" />
+            <SolidColorBrush x:Key="NoxelOnAccent" Color="White" />
+            <SolidColorBrush x:Key="NoxelSidebarFill" Color="#B8FFFFFF" />
+            <SolidColorBrush x:Key="NoxelNavHover" Color="#0F2A1F60" />
+            <SolidColorBrush x:Key="NoxelLive" Color="#1E9E5A" />
+            <Color x:Key="NoxelLiveGlowColor">#661E9E5A</Color>
+            <SolidColorBrush x:Key="NoxelLiveSoft" Color="#1A1E9E5A" />
+            <LinearGradientBrush x:Key="NoxelSpectrum" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00E0365A" Offset="0" />
+                <GradientStop Color="#FFE0365A" Offset="0.12" />
+                <GradientStop Color="#FFE89A1C" Offset="0.3" />
+                <GradientStop Color="#FF13B37E" Offset="0.5" />
+                <GradientStop Color="#FF1F7FE0" Offset="0.7" />
+                <GradientStop Color="#FF6B4FD8" Offset="0.88" />
+                <GradientStop Color="#006B4FD8" Offset="1" />
+            </LinearGradientBrush>
 
             <!-- Native dropdown palette: opaque popups stay legible above translucent cards. -->
             <SolidColorBrush x:Key="ComboBoxBackground" Color="#FDFDFE" />
@@ -221,6 +256,15 @@
             <Color x:Key="NoxelGlowAColor">#00000000</Color>
             <Color x:Key="NoxelGlowBColor">#00000000</Color>
             <Color x:Key="NoxelBaseColor">#000000</Color>
+            <SolidColorBrush x:Key="NoxelAccentHover" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="NoxelAccentPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="NoxelOnAccent" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="NoxelSidebarFill" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="NoxelNavHover" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="NoxelLive" Color="{ThemeResource SystemColorHighlightColor}" />
+            <Color x:Key="NoxelLiveGlowColor">#00000000</Color>
+            <SolidColorBrush x:Key="NoxelLiveSoft" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="NoxelSpectrum" Color="Transparent" />
             <SolidColorBrush x:Key="NoxelDangerText" Color="{ThemeResource SystemColorHighlightTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
@@ -238,20 +282,20 @@
 
     <!-- ============================== Shape ==============================
          Every corner radius lives here. WinUI's own keys are overridden so stock controls follow. -->
-    <CornerRadius x:Key="NoxelRadiusSmall">8</CornerRadius>
-    <CornerRadius x:Key="NoxelRadiusControl">10</CornerRadius>
-    <CornerRadius x:Key="NoxelRadiusCard">20</CornerRadius>
-    <CornerRadius x:Key="NoxelRadiusMajor">28</CornerRadius>
-    <CornerRadius x:Key="NoxelRadiusDialog">24</CornerRadius>
-    <CornerRadius x:Key="NoxelCardRadius">20</CornerRadius>
-    <CornerRadius x:Key="NoxelControlRadius">10</CornerRadius>
-    <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
+    <CornerRadius x:Key="NoxelRadiusSmall">6</CornerRadius>
+    <CornerRadius x:Key="NoxelRadiusControl">8</CornerRadius>
+    <CornerRadius x:Key="NoxelRadiusCard">16</CornerRadius>
+    <CornerRadius x:Key="NoxelRadiusMajor">22</CornerRadius>
+    <CornerRadius x:Key="NoxelRadiusDialog">20</CornerRadius>
+    <CornerRadius x:Key="NoxelCardRadius">16</CornerRadius>
+    <CornerRadius x:Key="NoxelControlRadius">8</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
     <!-- Stock item presenters read these resources instead of the container's CornerRadius. -->
-    <CornerRadius x:Key="GridViewItemCornerRadius">10</CornerRadius>
-    <CornerRadius x:Key="ListViewItemCornerRadius">10</CornerRadius>
-    <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
-    <!-- WinUI scales oversized elliptical corners; use half the standard 44-unit button height. -->
-    <CornerRadius x:Key="NoxelRadiusPill">22</CornerRadius>
+    <CornerRadius x:Key="GridViewItemCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="ListViewItemCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+    <!-- Buttons are soft rectangles (12 on a 44-unit button), not pills. -->
+    <CornerRadius x:Key="NoxelRadiusPill">12</CornerRadius>
     <x:Double x:Key="NoxelCardSpacing">16</x:Double>
 
     <!-- Dropdown menus retain WinUI's native placement, chevron, focus ring and selection marker. -->
@@ -291,7 +335,7 @@
          The 20-unit box gets a clearly rounded corner (7), in step with the 10-unit controls and 22-unit pills,
          but short of a circle so it never reads as a radio button. -->
     <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
-        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="CornerRadius" Value="5" />
         <!-- WinUI pads the label from the top (8,5,0,0); centre it on the box instead. -->
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Padding" Value="8,0,0,0" />
@@ -357,11 +401,11 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid x:Name="RootGrid" Background="{ThemeResource NoxelActionFill}" BorderBrush="{ThemeResource NoxelActionFill}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid x:Name="RootGrid" Background="{ThemeResource NoxelAccent}" BorderBrush="{ThemeResource NoxelAccent}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
                         <Grid.BackgroundTransition>
                             <BrushTransition Duration="0:0:0.12" />
                         </Grid.BackgroundTransition>
-                        <ContentPresenter x:Name="ContentPresenter" Padding="{TemplateBinding Padding}" Foreground="{ThemeResource NoxelActionText}"
+                        <ContentPresenter x:Name="ContentPresenter" Padding="{TemplateBinding Padding}" Foreground="{ThemeResource NoxelOnAccent}"
                                           HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
                                           Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
@@ -369,10 +413,10 @@
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="PointerOver">
-                                    <VisualState.Setters><Setter Target="RootGrid.Background" Value="{ThemeResource NoxelActionHover}" /></VisualState.Setters>
+                                    <VisualState.Setters><Setter Target="RootGrid.Background" Value="{ThemeResource NoxelAccentHover}" /><Setter Target="RootGrid.BorderBrush" Value="{ThemeResource NoxelAccentHover}" /></VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Pressed">
-                                    <VisualState.Setters><Setter Target="RootGrid.Background" Value="{ThemeResource NoxelActionPressed}" /></VisualState.Setters>
+                                    <VisualState.Setters><Setter Target="RootGrid.Background" Value="{ThemeResource NoxelAccentPressed}" /><Setter Target="RootGrid.BorderBrush" Value="{ThemeResource NoxelAccentPressed}" /></VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters><Setter Target="RootGrid.Opacity" Value="0.5" /></VisualState.Setters>
@@ -531,15 +575,15 @@
         <Setter Property="FontFamily" Value="{StaticResource NoxelFontBrand}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="FontSize" Value="18" />
-        <Setter Property="CharacterSpacing" Value="260" />
+        <Setter Property="CharacterSpacing" Value="300" />
         <Setter Property="Foreground" Value="{ThemeResource NoxelTextPrimary}" />
     </Style>
 
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource NoxelFontDisplay}" />
-        <Setter Property="CharacterSpacing" Value="-20" />
+        <Setter Property="CharacterSpacing" Value="-30" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontSize" Value="34" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{ThemeResource NoxelTextPrimary}" />
     </Style>
@@ -562,10 +606,10 @@
     </Style>
 
     <Style x:Key="SectionLabel" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource NoxelFontBody}" />
+        <Setter Property="FontFamily" Value="{StaticResource NoxelMono}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="CharacterSpacing" Value="110" />
+        <Setter Property="CharacterSpacing" Value="60" />
         <Setter Property="Foreground" Value="{ThemeResource NoxelTextTertiary}" />
     </Style>
 
@@ -596,7 +640,7 @@
 
     <Style x:Key="StatValue" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource NoxelFontDisplay}" />
-        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontSize" Value="22" />
         <Setter Property="CharacterSpacing" Value="-20" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -610,7 +654,7 @@
         <Setter Property="FontSize" Value="15" />
     </Style>
     <Style x:Key="StatValueLarge" TargetType="TextBlock" BasedOn="{StaticResource StatValue}">
-        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontSize" Value="30" />
     </Style>
 
     <Style x:Key="WordmarkLarge" TargetType="TextBlock" BasedOn="{StaticResource Wordmark}">
@@ -657,7 +701,7 @@
         <Setter Property="Background" Value="{ThemeResource NoxelGlassFillSubtle}" />
         <Setter Property="BorderBrush" Value="{ThemeResource NoxelDivider}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource NoxelRadiusCard}" />
+        <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Padding" Value="10,14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -731,5 +775,148 @@
     <Style x:Key="NoxelListViewItem" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
         <Setter Property="CornerRadius" Value="{StaticResource NoxelRadiusControl}" />
         <Setter Property="Margin" Value="0,2" />
+    </Style>
+
+    <!-- ============================== Shell (rebuild, Dec 2026) ==============================
+         Sidebar items: quiet until hovered; the selected one is marked by the sliding pill behind it (MainWindow). -->
+    <Style x:Key="NavItemButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource NoxelTextSecondary}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="13,0,12,0" />
+        <Setter Property="FontFamily" Value="{StaticResource NoxelFontBody}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="-2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="RootGrid" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <Grid.BackgroundTransition>
+                            <BrushTransition Duration="0:0:0.12" />
+                        </Grid.BackgroundTransition>
+                        <ContentPresenter x:Name="ContentPresenter" Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters><Setter Target="RootGrid.Background" Value="{ThemeResource NoxelNavHover}" /></VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource NoxelNavHover}" />
+                                        <Setter Target="ContentPresenter.Opacity" Value="0.75" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters><Setter Target="ContentPresenter.Opacity" Value="0.45" /></VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NavItemButtonSelected" TargetType="Button" BasedOn="{StaticResource NavItemButton}">
+        <Setter Property="Foreground" Value="{ThemeResource NoxelTextPrimary}" />
+    </Style>
+
+    <!-- Selected item among the pinned ones (Settings, Updates), which the gliding pill doesn't reach. -->
+    <Style x:Key="NavItemButtonPinnedSelected" TargetType="Button" BasedOn="{StaticResource NavItemButtonSelected}">
+        <Setter Property="Background" Value="{ThemeResource NoxelAccentSoft}" />
+    </Style>
+
+    <!-- Readout chip in the title bar and on the dashboard ("Look on · Cinema"). -->
+    <Style x:Key="StatusChip" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource NoxelGlassFillSubtle}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource NoxelDivider}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="12,0,14,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Small icon well used by dashboard actions and headers. -->
+    <Style x:Key="IconWell" TargetType="Border">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{ThemeResource NoxelAccentSoft}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Sidebar pieces (rebuild, Dec 2026). -->
+    <Style x:Key="SidebarGroupLabel" TargetType="TextBlock" BasedOn="{StaticResource SectionLabel}">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="Margin" Value="13,12,0,4" />
+    </Style>
+
+    <Style x:Key="NewBadge" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource NoxelLiveSoft}" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="-4,0,0,0" />
+    </Style>
+    <Style x:Key="NewBadgeText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource NoxelLive}" />
+    </Style>
+    <Style x:Key="CountBadge" TargetType="Border" BasedOn="{StaticResource NewBadge}">
+        <Setter Property="Background" Value="{ThemeResource NoxelBadgeFill}" />
+        <Setter Property="MinWidth" Value="20" />
+    </Style>
+    <Style x:Key="CountBadgeText" TargetType="TextBlock" BasedOn="{StaticResource NewBadgeText}">
+        <Setter Property="Foreground" Value="{ThemeResource NoxelTextSecondary}" />
+        <Setter Property="FontFamily" Value="{StaticResource NoxelMono}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="SidebarCardButton" TargetType="Button" BasedOn="{StaticResource NavItemButton}">
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Padding" Value="6,0,12,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{ThemeResource NoxelGlassFillSubtle}" />
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+
+    <Style x:Key="SidebarNoteCard" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource NoxelGlassFillSubtle}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource NoxelDivider}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,10,8,12" />
+    </Style>
+
+    <Style x:Key="SidebarCloseButton" TargetType="Button" BasedOn="{StaticResource NavItemButton}">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Foreground" Value="{ThemeResource NoxelTextTertiary}" />
+    </Style>
+
+    <Style x:Key="SidebarSmallButton" TargetType="Button" BasedOn="{StaticResource NoxelButton}">
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 </ResourceDictionary>

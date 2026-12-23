@@ -71,6 +71,33 @@ public sealed class AppSettings
     public bool SmoothScrolling { get; set; } = true;
     /// <summary>The Dashboard's Telegram card was closed. Settings › About brings it back.</summary>
     public bool CommunityCardDismissed { get; set; }
+    /// <summary>
+    /// The version on which the sidebar's Telegram card was closed (rebuild, Dec 2026). The card comes back once a newer
+    /// version is installed; Settings › About can also bring it back. Null or another version: the card shows.
+    /// </summary>
+    public string? CommunityCardDismissedVersion { get; set; }
+
+    // Sidebar (rebuild, Dec 2026)
+    /// <summary>The sidebar is kept as a slim icon strip (the sidebar button or Ctrl+B). Narrow windows use the strip either way.</summary>
+    public bool SidebarCollapsed { get; set; }
+    /// <summary>
+    /// Window background: "Classic" (still glows, the default) or "Custom", the user's own picture or GIF. (The liquid
+    /// themes drawn in code were removed on Dec 22, 2026; a saved liquid theme falls back to Classic.)
+    /// </summary>
+    public string Backdrop { get; set; } = "Classic";
+    /// <summary>The user's own background (a copy NOXEL keeps in its own folder): .gif, .png, .jpg, .jpeg, .bmp or .webp.</summary>
+    public string? BackdropImage { get; set; }
+    /// <summary>How strongly the user's own background shows through, 0.1-1 (lower = more see-through, darker).</summary>
+    public double BackdropImageOpacity { get; set; } = 0.6;
+    public static readonly string[] BackdropImageTypes = { ".gif", ".png", ".jpg", ".jpeg", ".bmp", ".webp" };
+    public static readonly string[] Backdrops = { "Classic", "Custom" };
+
+    /// <summary>"New" badges the user has already seen (the page was opened once), by key.</summary>
+    public List<string> SeenNewBadges { get; set; } = new();
+
+    /// <summary>Whether the Telegram card shows on <paramref name="currentVersion"/>.</summary>
+    public bool CommunityCardVisible(string currentVersion) =>
+        !string.Equals(CommunityCardDismissedVersion, currentVersion, StringComparison.Ordinal);
 
     // Startup & window
     public bool StartWithWindows { get; set; }
@@ -203,6 +230,14 @@ public sealed class AppSettings
         MainPlacement ??= new();
         SafetyAcks ??= new();
         GameProfiles = (GameProfiles ?? new()).Sanitized();
+        SeenNewBadges = (SeenNewBadges ?? new()).Where(k => k is { Length: > 0 and <= 40 }).Distinct().Take(50).ToList();
+        if (CommunityCardDismissedVersion is { Length: > 32 }) CommunityCardDismissedVersion = null;
+        if (!Backdrops.Contains(Backdrop)) Backdrop = "Classic";
+        if (BackdropImage is { } img && (img.Length > 520 || !Path.IsPathFullyQualified(img)
+            || !BackdropImageTypes.Contains(Path.GetExtension(img).ToLowerInvariant())))
+            BackdropImage = null;
+        BackdropImageOpacity = double.IsFinite(BackdropImageOpacity) ? Math.Clamp(Math.Round(BackdropImageOpacity, 2), 0.1, 1) : 0.6;
+        if (Backdrop == "Custom" && BackdropImage is null) Backdrop = "Classic";
         NightWarmth = (NightWarmth ?? new()).Sanitized();
         foreach (var k in SafetyAcks.Where(kv => kv.Value < 1 || kv.Key.Length > 64).Select(kv => kv.Key).ToList()) SafetyAcks.Remove(k);
         if (NativeMode is { Width: <= 0 } || NativeMode is { Height: <= 0 }) NativeMode = null;
