@@ -2,7 +2,7 @@
 
 <img src="src/NOXEL.App/Assets/noxel-256.png" alt="NOXEL app icon" width="80" height="80" align="right">
 
-**Display settings and presets for Windows 10/11 x64.**
+**Display, color and game-profile controls for Windows 10/11 x64.**
 
 Switch resolution and refresh rate, toggle between native and stretched modes, and save display and color settings together in presets you can apply with hotkeys.
 
@@ -12,20 +12,20 @@ Switch resolution and refresh rate, toggle between native and stretched modes, a
 
 [![Latest release](https://img.shields.io/github/v/release/reprinted/NOXEL-Releases?color=7065ce)](https://github.com/reprinted/NOXEL-Releases/releases/latest) [![Release asset downloads](https://img.shields.io/github/downloads/reprinted/NOXEL-Releases/total?color=7065ce&label=release%20asset%20downloads)](https://github.com/reprinted/NOXEL-Releases/releases) [![License](https://img.shields.io/badge/license-GPL--3.0--only-7065ce)](LICENSE) [![Telegram](https://img.shields.io/badge/Telegram-Development%20updates-229ED9?logo=telegram&logoColor=white)](https://t.me/noxelhome)
 
-## App preview
+## Screenshots
 
-![NOXEL redesigned Settings page](docs/screenshots/v1.1/06-settings.png)
+The existing screenshots are from **v1.1.0** and do not show the v1.3.0 interface redesign. They are retained below as historical references, not as previews of the current release. Updated v1.3.0 screenshots will be added here.
 
-*Actual v1.1.0 screenshots on Windows 11. v1.3.0 rebuilds the interface and intro; see the [release notes](https://github.com/reprinted/NOXEL-Releases/releases/latest).*
+<details>
+<summary>Historical screenshots — v1.1.0</summary>
+
+![Settings page](docs/screenshots/v1.1/06-settings.png)
 
 | Monitor Control | Color Studio |
 |---|---|
 | ![Monitor arrangement](docs/screenshots/v1.1/04-monitor-control.png) | ![Color controls](docs/screenshots/v1.1/03-color-studio.png) |
 | **LUT Approximation (Beta)** | **Presets** |
 | ![LUT approximation preview](docs/screenshots/v1.1/05-lut-approximation.png) | ![Presets](docs/screenshots/v1.1/08-presets.png) |
-
-<details>
-<summary>More screenshots: search, recovery and compatibility</summary>
 
 ### Settings search
 ![Filtered settings](docs/screenshots/v1.1/10-settings-search.png)
@@ -51,11 +51,12 @@ Switch resolution and refresh rate, toggle between native and stretched modes, a
 | Dashboard | Live monitor data (name, resolution, exact refresh rate, max Hz, native mode, color profile, HDR), active preset, favorites, quick actions. |
 | Display | Every driver-exposed mode per monitor, refresh-rate picker, favorites, native/stretched and keep-aspect-ratio scaling, and custom resolutions and refresh rates on NVIDIA (capped at what the monitor declares). Every change asks **Keep / Revert** and reverts by itself after 15 s; a watchdog rolls it back if NOXEL crashes or hangs mid-change. |
 | Color Studio | Digital vibrance (NVIDIA driver), saturation, brightness, contrast, temperature (Windows color matrix), gamma, RGB curves, Dark Boost and Highlights (gamma ramp, where Windows allows it), night warmth, an HDR look through a Windows color profile, and LUT Approximation (Beta). Live preview, compare, look codes. Unavailable controls are disabled with the reason. |
-| Monitor Control | Specifications read from each monitor's EDID, main display, HDR on/off, drag-to-arrange, hardware brightness and contrast over DDC/CI, enable or disable a monitor's device and disconnect or reconnect a display. Asks first, undoes itself after 15 s unless you keep the change, and never removes your last screen. |
+| Monitor Control | Specifications read from each monitor's EDID, main display, HDR on/off, drag-to-arrange, display orientation, hardware brightness and contrast over DDC/CI, enable or disable a monitor's device and disconnect or reconnect a display. Asks first, undoes itself after 15 s unless you keep the change, and never removes your last screen. |
 | Presets | Display mode + colors in one profile, per monitor, with favorites, hotkeys, import/export and protected built-ins. |
+| Game profiles | Link a game to a preset; NOXEL applies it when the game comes to the front and restores the previous look when it closes, subject to Gaming Safety Mode. NOXEL does not read or write game memory. |
 | Safety and recovery | Emergency reset (Ctrl+Alt+Shift+R, also when NOXEL hangs, or a desktop shortcut) restores colors and every display's saved mode. Safe mode after repeated crashes, change history with Revert, validated backup and restore, Gaming Safety Mode (on by default) and portable mode. |
-| Settings | Grouped settings with a search box (Ctrl+F). Links to the official [Telegram channel](https://t.me/noxelhome) for development news; the Dashboard card can be closed. |
-| Shell | Global hotkeys (`RegisterHotKey`, no keyboard hooks), tray menu, compact always-on-top view, single instance, optional start with Windows. |
+| Settings and appearance | Grouped settings with search (Ctrl+F), custom picture or GIF backgrounds, and appearance controls. Links to the official [Telegram channel](https://t.me/noxelhome) for development news. |
+| Shell and intro | Global hotkeys (`RegisterHotKey`, no keyboard hooks), tray menu, compact always-on-top view, single instance, optional start with Windows, and the skippable Signal intro animation. |
 | Updates | Checks [NOXEL-Releases](https://github.com/reprinted/NOXEL-Releases) at start and daily (notify only by default). Installs only after size, SHA-256 and version checks, never during a pending display change. |
 
 Privacy: no telemetry or accounts. Administrator approval is asked for only when you enable or disable a monitor
@@ -82,7 +83,7 @@ installer.
 dotnet build src/NOXEL.App/NOXEL.App.csproj          # Debug build
 dotnet test tests/NOXEL.Tests                          # unit tests
 ./scripts/publish.ps1                                  # tests + NOXEL.exe (+ NOXEL-Setup.exe if Inno Setup is installed)
-./scripts/release.ps1 -Version 1.0.0                   # release folder with SHA256SUMS.txt; uploads nothing
+./scripts/release.ps1 -Version 1.3.0                   # release folder with SHA256SUMS.txt; uploads nothing
 ```
 
 The version is set only in `Directory.Build.props`. More in [docs/BUILD.md](docs/BUILD.md).
