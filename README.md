@@ -42,8 +42,6 @@ The existing screenshots are from **v1.1.0** and do not show the v1.3.0 interfac
 
 [**Join the NOXEL Telegram channel**](https://t.me/noxelhome) for development logs, upcoming features, UI previews, benchmarks and community polls. GitHub remains the official source for downloads and source code.
 
-![NOXEL community card](docs/screenshots/v1.1/12-telegram.png)
-
 ## Features
 
 | Area | What it does |
