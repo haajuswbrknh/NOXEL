@@ -56,14 +56,6 @@ Older v1.1.0 screenshots are retained below for historical reference.
 
 [**Join the NOXEL Telegram channel**](https://t.me/noxelhome) for development logs, upcoming features, UI previews, benchmarks and community polls. GitHub remains the official source for downloads and source code.
 
-## Support Development
-
-Enjoying NOXEL? If you'd like to support its development, you can do so here:
-
-[**Support me on Ko-fi**](https://ko-fi.com/injuries)
-
-Your support helps fund continued development, improvements, and future projects. Support is entirely optional, and NOXEL will always remain free and open source.
-
 ## Features
 
 | Area | What it does |
