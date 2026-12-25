@@ -1,0 +1,100 @@
+name: Build and Release NOXEL
+
+on:
+  push:
+    branches:
+      - ci/build
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y
+          } else {
+            Write-Host "Found Inno Setup at $iscc"
+          }
+
+      - name: Test, publish NOXEL.exe and build installer
+        shell: pwsh
+        run: |
+          .\scripts\publish.ps1 -Build "${{ github.run_number }}"
+
+      - name: Prepare release assets and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = (dotnet msbuild src/NOXEL.App/NOXEL.App.csproj -getProperty:Version).Trim()
+          "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+          $bundle = "artifacts/github-release"
+          New-Item -ItemType Directory -Force -Path $bundle | Out-Null
+
+          Copy-Item "artifacts/release/NOXEL.exe" $bundle -Force
+          Copy-Item "artifacts/release/LICENSE.txt" $bundle -Force
+          Copy-Item "artifacts/release/THIRD-PARTY-NOTICES.txt" $bundle -Force
+
+          $hashTargets = @("NOXEL.exe")
+          if (Test-Path "artifacts/installer/NOXEL-Setup.exe") {
+            Copy-Item "artifacts/installer/NOXEL-Setup.exe" $bundle -Force
+            $hashTargets += "NOXEL-Setup.exe"
+          }
+
+          $sums = foreach ($f in $hashTargets) {
+            "{0}  {1}" -f (Get-FileHash (Join-Path $bundle $f) -Algorithm SHA256).Hash.ToLower(), $f
+          }
+          [IO.File]::WriteAllLines((Join-Path $bundle "SHA256SUMS.txt"), $sums)
+          Get-Content (Join-Path $bundle "SHA256SUMS.txt")
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOXEL-v${{ env.VERSION }}-build-${{ github.run_number }}
+          path: artifacts/github-release/*
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "v$($env:VERSION)"
+          $files = Get-ChildItem "artifacts/github-release" -File | ForEach-Object { $_.FullName }
+          $notes = @"
+          Automated build of NOXEL $tag from fork ``${{ github.repository }}`` (commit ``${{ github.sha }}``).
+
+          ### Files
+          - ``NOXEL.exe`` — Portable single-file executable (self-contained, x64)
+          - ``NOXEL-Setup.exe`` — Windows installer (per-user, no admin required)
+          - ``SHA256SUMS.txt`` — SHA-256 checksums
+
+          ### SHA-256
+          ``````
+          $(Get-Content "artifacts/github-release/SHA256SUMS.txt" -Raw)
+          ``````
+          "@
+
+          gh release view $tag --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --repo "${{ github.repository }}" --clobber
+          } else {
+            gh release create $tag @files --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "NOXEL $tag" --notes $notes
+          }
